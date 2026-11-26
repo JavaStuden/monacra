@@ -69,6 +69,13 @@ export function consumePurchasedLines(cart, purchased) {
   return result.filter(x => x.qty > 0);
 }
 export function checkoutFingerprint(payload) { return JSON.stringify(payload); }
+export const HOME_BATCH_SIZE = 12;
+export const productSource = product => product?.fulfillmentSource === 'china' || product?.fulfillment === 'preorder' ? 'china' : 'iraq';
+export function filterHomeProducts(products, department = 'women', source = 'all') {
+  const eligible = (Array.isArray(products) ? products : []).filter(p => matchesDepartment(p, department));
+  if (source === 'iraq' || source === 'china') return eligible.filter(p => productSource(p) === source);
+  return eligible;
+}
 export function addressValid(a) {
   return !!a?.name?.trim() && /^(?:\+964|00964|0)7\d{9}$/.test((a.phone || '').replace(/[\s()-]/g, ''))
     && ['city', 'area', 'street'].every(key => !!a[key]?.trim());

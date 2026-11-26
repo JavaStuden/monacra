@@ -1,6 +1,6 @@
 {
   "pages": [
-    { "path": "pages/home/index" },
+    { "path": "pages/home/index", "style": { "onReachBottomDistance": 360 } },
     { "path": "pages/categories/index" },
     { "path": "pages/search/index" },
     { "path": "pages/photo/index" },

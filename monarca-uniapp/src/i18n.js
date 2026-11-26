@@ -3,6 +3,16 @@ import { state } from './store.js';
 const dictionary = {
   women: ['للنساء', 'Women'], men: ['للرجال', 'Men'], chooseDepartment: ['اختيار المجموعة', 'Choose a department'],
   womenEdit: ['مختارات النساء', "Women's edit"], menEdit: ['مختارات الرجال', "Men's edit"],
+  womenCollection: ['مجموعة النساء', "Women's Collection"], menCollection: ['مجموعة الرجال', "Men's Collection"],
+  filterSearch: ['تصفية وبحث', 'Filter & search'],
+  readySource: ['جاهز · توصيل سريع', 'Ready · Express'], intlSource: ['شحن دولي', 'International'],
+  allSourceHint: ['جميع القطع الجاهزة والدولية · التوصيل لكافة محافظات العراق', 'All ready & international pieces · Delivery across Iraq'],
+  readySourceHint: ['متوفر جاهز في العراق · توصيل سريع خلال ٣–٤ أيام · مجاناً من ٧٥$', 'Ready in Iraq · Express delivery in 3–4 days · Free from $75'],
+  intlSourceHint: ['شحن جوي من مستودعنا الدولي · ١٥–٢٠ يوماً · الدفع الآمن بالبطاقة', 'Air freight from our warehouse · 15–20 days · Secure card payment'],
+  loadMore: ['عرض المزيد', 'Show more'], allLoaded: ['عُرضت جميع القطع', 'Showing all pieces'],
+  sourceEmpty: ['لا توجد قطع ضمن هذا الخيار حالياً', 'No pieces in this delivery option yet'],
+  sourceEmptyNote: ['اعرضي الكل لمشاهدة جميع القطع المتاحة.', 'Switch back to All to browse every available piece.'],
+  showAllPieces: ['عرض جميع القطع', 'Show all pieces'],
   menHero: ['أسلوبك، كل يوم', 'Style for every day'], menHeroNote: ['اكتشف مجموعة الرجال من Monarca.', 'Discover the Monarca menswear collection.'],
   departmentEmpty: ['قريباً، اختيارات جديدة', 'New pieces coming soon'], departmentEmptyNote: ['لا توجد قطع في هذه المجموعة حالياً.', 'There are no pieces in this collection yet.'],
   share: ['مشاركة القطعة', 'Share piece'], photoSearch: ['البحث بالصورة', 'Photo inspiration'],
@@ -65,6 +75,7 @@ export function colorName(code, product) {
 export function colorSwatch(code, product) { return findColor(code, product)?.hex || '#b0a090'; }
 
 export const productName = product => state.language === 'en' ? product.enName || product.name : product.name;
+export const formatCount = value => new Intl.NumberFormat(state.language === 'ar' ? 'ar-IQ' : 'en-US').format(Number(value || 0));
 export const money = (amount, currency = 'USD') => `${new Intl.NumberFormat(state.language === 'ar' ? 'ar-IQ' : 'en-US', { maximumFractionDigits: 2 }).format(Number(amount || 0))} ${currency}`;
 export function errorText(error) {
   if (error?.message === 'INTERNATIONAL_SHIPPING_UNAVAILABLE') return text('تعذّر حساب الشحن الدولي لهذه القطعة. تواصلي مع المتجر.', 'International delivery is not available for this piece yet. Contact the store.');
