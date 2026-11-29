@@ -507,6 +507,20 @@ textarea {
     background: #ece6de;
     box-shadow: 0 2px 8px #61452d0d
 }
+.shell .category-photo-fade-enter-active,
+.shell .category-photo-fade-leave-active {
+    transition: opacity .9s ease
+}
+
+.shell .category-photo-fade-enter-from,
+.shell .category-photo-fade-leave-to {
+    opacity: 0
+}
+
+.shell .category-photo-fade-enter-to,
+.shell .category-photo-fade-leave-from {
+    opacity: 1
+}
 
 .shell .round-categories text {
     font-size: 13.5px;
