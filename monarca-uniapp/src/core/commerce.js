@@ -27,7 +27,7 @@ export function normalizeProduct(p) {
     const url = safeImage(path);
     if (remote.includes(url) && colors.includes(color)) imageColors[url] = color;
   }
-  return { ...p, id: Number(p.id), price: Number(p.price), colors, sizes: csv(p.sizes), images: remote.length ? remote : [fallback], imageColors, videoUrl: safeVideo(p.videoUrl), colorOptions: safeColorOptions(p.colorOptions), sizeChartUrl: safeImage(p.sizeChartUrl) };
+  return { ...p, id: Number(p.id), introduced: Number(p.id), price: Number(p.price), colors, sizes: csv(p.sizes), images: remote.length ? remote : [fallback], imageColors, videoUrl: safeVideo(p.videoUrl), colorOptions: safeColorOptions(p.colorOptions), sizeChartUrl: safeImage(p.sizeChartUrl) };
 }
 export function imagesForColor(product, color) {
   const images = product?.images || [], assignments = product?.imageColors || {};
@@ -71,10 +71,31 @@ export function consumePurchasedLines(cart, purchased) {
 export function checkoutFingerprint(payload) { return JSON.stringify(payload); }
 export const HOME_BATCH_SIZE = 12;
 export const productSource = product => product?.fulfillmentSource === 'china' || product?.fulfillment === 'preorder' ? 'china' : 'iraq';
+export function compareProductRecency(a, b) {
+  const timestamp = product => {
+    const updated = Date.parse(product?.updatedAt || '');
+    return Number.isFinite(updated) ? updated : Number(product?.introduced ?? product?.id) || 0;
+  };
+  return timestamp(b) - timestamp(a) || Number(b?.id) - Number(a?.id);
+}
 export function filterHomeProducts(products, department = 'women', source = 'all') {
   const eligible = (Array.isArray(products) ? products : []).filter(p => matchesDepartment(p, department));
-  if (source === 'iraq' || source === 'china') return eligible.filter(p => productSource(p) === source);
-  return eligible;
+  const filtered = source === 'iraq' || source === 'china' ? eligible.filter(p => productSource(p) === source) : eligible;
+  return filtered.sort(compareProductRecency);
+}
+export function relatedProducts(products, current, department = 'women', limit = 4) {
+  if (!current || !Array.isArray(products)) return [];
+  const currentSource = productSource(current);
+  const currentPrice = Number(current.price) || 0;
+  const candidates = products.filter(p => p && p.id !== current.id && matchesDepartment(p, department) && Number(p.stock ?? 1) > 0);
+  const score = product => {
+    const sameCategory = product.category === current.category;
+    const sameSubcategory = sameCategory && product.subCategory && product.subCategory === current.subCategory;
+    const sameSource = productSource(product) === currentSource;
+    const priceDistance = Math.abs((Number(product.price) || 0) - currentPrice);
+    return (sameCategory ? 100 : 0) + (sameSubcategory ? 35 : 0) + (sameSource ? 20 : 0) + Math.max(0, 20 - priceDistance / 10);
+  };
+  return candidates.sort((a, b) => score(b) - score(a) || compareProductRecency(a, b)).slice(0, limit);
 }
 export function addressValid(a) {
   return !!a?.name?.trim() && /^(?:\+964|00964|0)7\d{9}$/.test((a.phone || '').replace(/[\s()-]/g, ''))

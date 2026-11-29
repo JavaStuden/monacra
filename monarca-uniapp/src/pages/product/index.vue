@@ -32,7 +32,7 @@
 import { computed, ref, watch } from 'vue'; import { onLoad, onBackPress, onHide } from '@dcloudio/uni-app'; import AppShell from '../../components/AppShell.vue'; import EmptyState from '../../components/EmptyState.vue';
 import ProductGallery from '../../components/ProductGallery.vue';
 import ProductVideo from '../../components/ProductVideo.vue';
-import { state, addCart, toggleWish, go, toast, refreshProducts } from '../../store.js'; import { t, text, productName, money, errorText, colorName, colorSwatch } from '../../i18n.js'; import { validateVariant, lineKey, sizeName, imagesForColor, matchesDepartment } from '../../core/commerce.js'; import LineIcon from '../../components/LineIcon.vue'; import ProductCard from '../../components/ProductCard.vue';
+import { state, addCart, toggleWish, go, toast, refreshProducts } from '../../store.js'; import { t, text, productName, money, errorText, colorName, colorSwatch } from '../../i18n.js'; import { validateVariant, lineKey, sizeName, imagesForColor, relatedProducts } from '../../core/commerce.js'; import LineIcon from '../../components/LineIcon.vue'; import ProductCard from '../../components/ProductCard.vue';
 const id = ref(0), color = ref(''), size = ref(''), qty = ref(1); const product = computed(() => state.products.find(p => p.id === id.value)); const maxQty = computed(() => Math.min(99, product.value?.stock ?? 99));
 const galleryIndex = ref(0), expanded = ref({}), colorHex = { brown: '#9b6b43', cream: '#e7ddc9', black: '#2f2c2a', gold: '#c3a365', olive: '#666a4f', taupe: '#9b8e7b' };
 const galleryOpen = ref(false);
@@ -43,7 +43,7 @@ const hasColorImages = computed(() => colorImages.value.some(url => product.valu
 const colorPhotoMissing = computed(() => product.value?.colors.length > 1 && !hasColorImages.value);
 const gallery = computed(() => { const photos = colorImages.value.map(url => ({ url })); return photos.length === 1 ? [...photos, { url: photos[0].url, crop: true }] : photos; });
 watch([color, colorImages], () => { galleryIndex.value = 0; });
-const related = computed(() => state.products.filter(p => p.id !== id.value && p.category !== product.value?.category && matchesDepartment(p, product.value?.gender === 'men' ? 'men' : product.value?.gender === 'women' ? 'women' : state.department)).slice(0, 2));
+const related = computed(() => relatedProducts(state.products, product.value, product.value?.gender === 'men' ? 'men' : product.value?.gender === 'women' ? 'women' : state.department, 4));
 function showSizeGuide() { if (product.value) go('size-guide', { id: product.value.id }); }
 async function refresh() { try { await refreshProducts(); if (!color.value) color.value = product.value?.colors[0] || ''; } catch {} }
 onLoad(options => { id.value = Number(options.id); refresh(); });

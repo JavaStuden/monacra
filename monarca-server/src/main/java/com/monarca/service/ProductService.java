@@ -70,15 +70,29 @@ public class ProductService {
                 })
                 .sorted((a, b) -> {
                     if ("low".equalsIgnoreCase(sort)) {
-                        return a.getPrice().compareTo(b.getPrice());
+                        int byPrice = a.getPrice().compareTo(b.getPrice());
+                        return byPrice == 0 ? newestFirst(a, b) : byPrice;
                     } else if ("high".equalsIgnoreCase(sort)) {
-                        return b.getPrice().compareTo(a.getPrice());
-                    } else if ("new".equalsIgnoreCase(sort)) {
-                        return b.getId().compareTo(a.getId());
+                        int byPrice = b.getPrice().compareTo(a.getPrice());
+                        return byPrice == 0 ? newestFirst(a, b) : byPrice;
                     }
-                    return 0; // recommended
+                    return newestFirst(a, b);
                 })
                 .collect(Collectors.toList());
+    }
+
+    private static int newestFirst(Product left, Product right) {
+        LocalDateTime leftUpdated = left.getUpdatedAt();
+        LocalDateTime rightUpdated = right.getUpdatedAt();
+        if (leftUpdated != null && rightUpdated != null) {
+            int byUpdateTime = rightUpdated.compareTo(leftUpdated);
+            if (byUpdateTime != 0) return byUpdateTime;
+        } else if (leftUpdated != null) {
+            return -1;
+        } else if (rightUpdated != null) {
+            return 1;
+        }
+        return right.getId().compareTo(left.getId());
     }
 
     public Product save(Product product) {

@@ -60,6 +60,24 @@ class ProductDepartmentsTest {
         assertEquals(Set.of(), ids(key, "men", "clothes", "iraq"));
         mvc.perform(get("/api/v1/products/" + women)).andExpect(jsonPath("$.data.id").value(women));
     }
+    @Test void defaultProductResultsPutRecentlyAddedOrUpdatedProductsFirst() throws Exception {
+        String key = "dept-order";
+        long older = save(fields(key + " older", "women", "clothes", "iraq")).path("id").asLong();
+        long newer = save(fields(key + " newer", "women", "clothes", "iraq")).path("id").asLong();
+
+        var update = fields(key + " older", "women", "clothes", "iraq");
+        update.put("id", older);
+        Thread.sleep(10);
+        save(update);
+
+        var response = mvc.perform(get("/api/v1/products").param("query", key))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200)).andReturn();
+        JsonNode items = json.readTree(response.getResponse().getContentAsString()).path("data");
+
+        assertEquals(2, items.size());
+        assertEquals(older, items.get(0).path("id").asLong());
+        assertEquals(newer, items.get(1).path("id").asLong());
+    }
     @Test void legacyRecordsStayInWomenAndOldEditorsPreserveExistingMen() throws Exception {
         var fields = fields("dept-compat", "men", "clothes", "iraq");
         long id = save(fields).path("id").asLong();

@@ -22,7 +22,7 @@
 
 APK 文件 `Monarca-4.7.27-preview-20261122.apk` 未提交 Git。SHA-256：`55516d9ade0c8218ba109a619604f869bd2cd1d367d415ad7c04d659b5f01fdf`。已通过 Gradle 编译、v1/v2 签名和包内资源校验，未完成真机运行验证；模拟器因本机可用提交内存不足未启动。APK 连接真实商店接口，此次未执行真实下单或扣款。
 
-## 当前正式部署
+## 2026-11-22 初始正式部署与安全配置
 
 - 网站：`/var/www/itsmonarca/current` 当前指向 `/var/www/itsmonarca/releases/v4.7.0-category-manager-fix-20261124-145143`。之前的图片颜色、图库、视频和规格发布目录均保留。
 - 后端：`/opt/monarca-server/monarca-server-4.7.0.jar`，服务 `monarca-server.service`。
@@ -59,3 +59,13 @@ APK 文件 `Monarca-4.7.27-preview-20261122.apk` 未提交 Git。SHA-256：`5551
 - 本次没有新增或批量修改线上商品类别，也没有重新打包 APK/IPA；现有 App 通过在线 WebView 加载的后台类别功能可用，uni-app 原生包需后续重打包才包含改动。
 
 2026-11-26 更新移动端标识：uni-app iOS Bundle ID 与 Android `applicationId`/`packagename` 统一为 `com.itsmonarca.shopping`，与 Apple Developer 新注册的 App ID 一致。旧 Capacitor 工程、旧 Android 包 `com.monarca.boutique` 和其发布工作流保持不变；重新构建后的 Android APK 属于新包名，不能覆盖旧安装包。Android Debug 构建已通过，正式 APK/IPA 尚未重新打包。
+
+## 当前正式部署（2026-11-29）：商品更新排序与相关推荐
+
+- 网站：`/var/www/itsmonarca/current` 指向 `/var/www/itsmonarca/releases/v4.7.0-related-products-20261129-232518`。本次只替换首页/分类/商品详情相关的 4 个网页资源，并保留线上动态类别管理改动。
+- 后端：`/opt/monarca-server/monarca-server-4.7.0.jar`，`monarca-server.service` 正常运行。JAR SHA-256：`b62487941bee63abe1ea37bd322e5d1e86757098b97bedbde7398970e2b75ee5`。
+- 发布前备份：`/opt/monarca-server/backups/related-products-20261129-232518`，包含数据库、旧 JAR、旧网页目录和发布清单。网页旧版本仍保留，可直接回切。
+- 商品列表默认按最近新增/更新排序；商品详情按同一专区、类别/子类别、货源和价格推荐有库存的商品。新 `updatedAt` 字段从本次发布后开始记录，旧商品没有历史编辑时间，暂按商品 ID 倒序兜底。
+- 后端以线上 2026-11-24 生产快照为基线构建，包内仅 `Product` 与 `ProductService` 类内容不同，没有发布工作区内待上线的运费改动。后端 41 项测试通过；uni-app 23 项测试通过，H5 与 App 资源构建通过。
+- 公网首页与商品接口均返回 200；上线后商品接口返回 249 件商品，首批 ID 为 267、266、265、264、263。现有商品尚无历史 `updatedAt` 值，因此存量商品使用 ID 作为首次排序依据。
+- uni-app 商品详情推荐与排序源码已更新；本次没有生成新的 Android APK 或 iOS IPA。

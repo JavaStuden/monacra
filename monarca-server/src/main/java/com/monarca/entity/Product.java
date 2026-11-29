@@ -77,6 +77,8 @@ public class Product {
     @Column(updatable = false)
     private LocalDateTime deletedAt;
 
+    private LocalDateTime updatedAt;
+
     @Column(length = 512)
     private String colors; // Comma separated: brown,black
 
@@ -104,8 +106,21 @@ public class Product {
 
     public Product() {}
 
+    @PrePersist
+    protected void onCreate() {
+        if (updatedAt == null) updatedAt = LocalDateTime.now();
+    }
+
+    @PreUpdate
+    protected void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
+
+    public LocalDateTime getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

@@ -237,6 +237,7 @@
       stock: Number(remote.stock) || 0,
       fulfillmentSource: remote.fulfillmentSource,
       fulfillment: remote.fulfillment,
+      updatedAt: typeof remote.updatedAt === 'string' ? remote.updatedAt : product.updatedAt || '',
       shippingWeightGrams: remote.shippingWeightGrams ?? null,
       badge: remote.badge || '',
       colors: colors.length ? colors : product.colors,
