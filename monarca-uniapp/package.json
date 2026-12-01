@@ -7,6 +7,7 @@
     "dev:h5": "uni --host 127.0.0.1",
     "build:h5": "uni build",
     "build:app": "uni build -p app",
+    "appstore:audit": "node scripts/appstore-audit.mjs",
     "test": "node --test tests/*.test.mjs"
   },
   "dependencies": {

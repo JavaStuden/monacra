@@ -1,0 +1,46 @@
+import fs from 'node:fs';
+import path from 'node:path';
+import process from 'node:process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const manifestPath = path.join(root, 'src', 'manifest.json');
+const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+const sourceRoot = path.join(root, 'src');
+const sourceFiles = [];
+function walk(dir) {
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const file = path.join(dir, entry.name);
+    if (entry.isDirectory()) walk(file);
+    else if (/\.(js|vue|json)$/.test(entry.name)) sourceFiles.push(file);
+  }
+}
+walk(sourceRoot);
+
+const forbidden = [
+  ['hidden preview mode', /preview\s*[=:]\s*['"]?1|isPreview/],
+  ['fixed demo OTP', /(?:demo|test).{0,40}(?:otp|verification).{0,40}1234|1234.{0,40}(?:demo|test).{0,40}(?:otp|verification)/i],
+  ['simulated payment', /(?:demo|mock|fake|simulat(?:e|ed|ion)).{0,40}(?:payment|checkout|refund)|pay-success|M-DEMO/i],
+  ['device simulator', /device-simulator|viewport switcher|sim-bar/]
+];
+const failures = [];
+for (const file of sourceFiles) {
+  const text = fs.readFileSync(file, 'utf8');
+  for (const [label, pattern] of forbidden) {
+    if (pattern.test(text)) failures.push(`${label}: ${path.relative(root, file)}`);
+  }
+}
+
+if (manifest['app-plus']?.distribute?.ios?.appid !== 'com.itsmonarca.shopping') {
+  failures.push('iOS Bundle ID must be com.itsmonarca.shopping');
+}
+if (manifest['app-plus']?.distribute?.android?.packagename !== 'com.itsmonarca.shopping') {
+  failures.push('Android package name must be com.itsmonarca.shopping');
+}
+if (failures.length) {
+  console.error('App Store submission audit failed:');
+  for (const failure of failures) console.error(`- ${failure}`);
+  process.exit(1);
+}
+
+console.log(`App Store submission audit passed (${sourceFiles.length} source files, Bundle ID com.itsmonarca.shopping).`);
