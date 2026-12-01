@@ -19,5 +19,5 @@ To review the purchase flow, add a product to the bag, enter an Iraqi delivery a
 
 The app does not contain a review-only mode, hidden catalog, simulated payment, fabricated order, fixed verification code, or automatic customer-support conversation. The photo page stores a selected photo locally for reference; it does not claim to provide image matching.
 
-Support: https://itsmonarca.com/support.html#english  
+Support: https://itsmonarca.com/support.html#english
 Privacy: https://itsmonarca.com/privacy.html#english
