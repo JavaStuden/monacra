@@ -507,6 +507,7 @@ textarea {
     background: #ece6de;
     box-shadow: 0 2px 8px #61452d0d
 }
+
 .shell .category-photo-fade-enter-active,
 .shell .category-photo-fade-leave-active {
     transition: opacity .9s ease
@@ -1232,7 +1233,7 @@ textarea {
     margin: 20px 0 12px
 }
 
-.shell .product-content > .option-title:first-child {
+.shell .product-content>.option-title:first-child {
     margin-top: 0
 }
 
@@ -1247,8 +1248,8 @@ textarea {
     margin-bottom: 22px
 }
 
-.shell .product-colors + .product-rule,
-.shell .product-colors + .body-copy + .product-rule {
+.shell .product-colors+.product-rule,
+.shell .product-colors+.body-copy+.product-rule {
     margin-top: 6px
 }
 

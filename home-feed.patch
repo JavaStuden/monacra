@@ -1,0 +1,389 @@
+diff --git a/monarca-mobile-app/www/app.js b/monarca-mobile-app/www/app.js
+index 2c71e26..10161ec 100644
+--- a/monarca-mobile-app/www/app.js
++++ b/monarca-mobile-app/www/app.js
+@@ -61,18 +61,21 @@ function initial(){
+ let state;try{state={...initial(),...JSON.parse(localStorage.getItem(key)||'{}')};if(state.currency!=='USD')state=initial();}catch{state=initial();}
+ const isPreview=new URLSearchParams(location.search).get('preview')==='1';
+ if(isPreview){state=initial();state.cart=[{id:1,color:'brown',size:'مقاس موحّد',qty:1},{id:3,color:'cream',size:'M',qty:1}];state.wish=[1,3,5];state.address={name:'سارة أحمد',phone:'+964 7700000000',city:'بغداد',area:'المنصور',street:'شارع الروّاد',landmark:'قرب مول المنصور',building:'١٢'};state.coupon='M10';state.user={name:'سارة',phone:'+964 7700000000'};state.lastOrder='M-DEMO-1025';state.orders.unshift({id:'M-DEMO-1025',sample:true,status:'placed',date:'١٩ أكتوبر ٢٠٢٦',currency:'USD',items:state.cart.map(l=>demoLine(l.id,l.color,l.size,l.qty)),address:{...state.address},subtotal:490,discount:49,shipping:0,total:441,paidTotal:441,payment:'visa',paymentStatus:'paid',shippingMode:'standard'});}
+-const ui={route:'home',query:'',category:'all',sort:'recommended',max:commerce.priceCeiling,photo:null,photoSample:0,photoError:'',photoResult:'match',photoScanning:false,payment:'stripe',selectedSize:'',selectedColor:'',gallery:0,productId:null,addressReturn:'checkout',addressDraft:{},loginPhone:'',loginStep:false,otp:'',orderFilter:'all',lastOrder:null,placing:false,chat:[],accordion:{},sheetOrigin:null,scrolls:{},previous:'home',sheetTrigger:null,navStack:[],backing:false,buyNow:null,deliveryCity:state.deliveryCity||''};
++const HOME_BATCH_SIZE=12;
++const ui={route:'home',query:'',category:'all',sort:'recommended',max:commerce.priceCeiling,homeSource:'all',homeLimit:HOME_BATCH_SIZE,photo:null,photoSample:0,photoError:'',photoResult:'match',photoScanning:false,payment:'stripe',selectedSize:'',selectedColor:'',gallery:0,productId:null,addressReturn:'checkout',addressDraft:{},loginPhone:'',loginStep:false,otp:'',orderFilter:'all',lastOrder:null,placing:false,chat:[],accordion:{},sheetOrigin:null,scrolls:{},winScrolls:{},previous:'home',sheetTrigger:null,navStack:[],backing:false,buyNow:null,deliveryCity:state.deliveryCity||''};
+ const initialUiSeed=JSON.parse(JSON.stringify(ui));
+ const save=()=>{if(isPreview)return;try{localStorage.setItem(key,JSON.stringify(state));}catch{toast('تعذّر حفظ البيانات على هذا الجهاز. يمكنك متابعة التجربة.');}};
+ const product=id=>products.find(p=>p.id===Number(id))||products[0];
+ const listedProducts=()=>products.filter(p=>!p.catalogUnavailable);
+ const department=()=>state.department==='men'?'men':'women';
+ const departmentProducts=()=>listedProducts().filter(p=>(p.gender??'women')===department()||p.gender==='unisex');
++const homeProductSource=p=>window.Monarca?.fulfillmentSource?.(p)||(p?.fulfillmentSource==='china'||p?.fulfillment==='preorder'?'china':'iraq');
+ function departmentTabs(){const en=window.MonarcaI18n?.language()==='en';return `<nav class="department-tabs" aria-label="${en?'Choose a department':'اختيار المجموعة'}">${['women','men'].map(value=>`<button type="button" data-action="department" data-value="${value}" class="${department()===value?'selected':''}" aria-pressed="${department()===value}"><span>${en?(value==='women'?'Women':'Men'):(value==='women'?'للنساء':'للرجال')}</span>${en?'':`<small>${value.toUpperCase()}</small>`}</button>`).join('')}</nav>`;}
+-function setDepartment(value){if(!['women','men'].includes(value))return;state.department=value;ui.category='all';ui.query='';ui.catalogFilter=null;ui.catalogCollection=null;ui.catBrowse='clothes';ui.sort='recommended';save();render(true);}
++function setDepartment(value){if(!['women','men'].includes(value))return;state.department=value;ui.category='all';ui.query='';ui.catalogFilter=null;ui.catalogCollection=null;ui.catBrowse='clothes';ui.sort='recommended';ui.homeSource='all';ui.homeLimit=HOME_BATCH_SIZE;save();render(true);}
+ function departmentCategoryPhoto(category,name,img){const p=departmentProducts().find(p=>p.cat===category);if(department()==='women'&&img>=0)return photo({img,name},'','category');if(p)return photo(p,'','category');const symbol={bags:'bag',accessories:'tag'}[category]||category;if(!paths[symbol])return `<div class="department-category-icon">${icon('tag')}</div>`;return `<div class="department-category-icon">${icon(symbol)}</div>`;}
+-function homeDepartmentSelection(){const eligible=departmentProducts();const preferred=department()==='women'?[5,3,6,1].map(id=>eligible.find(p=>p.id===id)).filter(Boolean):[];return [...preferred,...eligible.filter(p=>!preferred.includes(p))].slice(0,4);}
+-function homeDepartmentHero(){const en=window.MonarcaI18n?.language()==='en';if(department()==='women')return `<section class="monarca-hero" aria-label="${en?"Women's collection":'مجموعة النساء'}"><div class="monarca-hero-copy"><h1>${en?'Timeless elegance':'أناقة خالدة'}</h1><p>${en?'Small details make a lasting difference':'تفاصيل صغيرة تصنع فرقاً كبيراً'}</p><button data-action="home-category" data-value="all">${en?'Shop now':'تسوّق الآن'} ${icon('arrow')}</button></div></section>`;const cover=departmentProducts().find(p=>p.gender==='men')||departmentProducts()[0];return `<section class="department-men-hero" aria-label="${en?"Men's collection":'مجموعة الرجال'}">${cover?`<div class="department-men-cover">${photo(cover)}</div>`:''}<div class="department-men-copy"><h1>${en?'Style for every day':'أسلوبك، كل يوم'}</h1><p>${en?'Discover the Monarca menswear collection.':'اكتشف مجموعة الرجال من Monarca.'}</p><button data-action="home-category" data-value="all">${en?'Shop now':'تسوّق الآن'} ${icon('arrow')}</button></div></section>`;}
++function homeDepartmentAll(){const eligible=departmentProducts();const hasRemote=eligible.some(p=>p.imageUrl);const preferred=!hasRemote&&department()==='women'?[5,3,6,1].map(id=>eligible.find(p=>p.id===id)).filter(Boolean):[];return [...preferred,...eligible.filter(p=>!preferred.includes(p))];}
++function homeDepartmentSelection(source=ui.homeSource||'all'){const all=homeDepartmentAll();if(source==='iraq'||source==='china')return all.filter(p=>homeProductSource(p)===source);return all;}
++function homeDepartmentHero(){const en=window.MonarcaI18n?.language()==='en';if(department()==='women')return `<section class="monarca-hero" aria-label="${en?"Women's collection":'مجموعة النساء'}"><div class="monarca-hero-copy"><h1>${en?'Timeless elegance':'أناقة خالدة'}</h1><p>${en?'Small details make a lasting difference':'تفاصيل صغيرة تصنع فرقاً كبيراً'}</p><button data-action="home-hero-cta">${en?'Shop now':'تسوّق الآن'} ${icon('arrow')}</button></div></section>`;const cover=departmentProducts().find(p=>p.gender==='men')||departmentProducts()[0];return `<section class="department-men-hero" aria-label="${en?"Men's collection":'مجموعة الرجال'}">${cover?`<div class="department-men-cover">${photo(cover)}</div>`:''}<div class="department-men-copy"><h1>${en?'Style for every day':'أسلوبك، كل يوم'}</h1><p>${en?'Discover the Monarca menswear collection.':'اكتشف مجموعة الرجال من Monarca.'}</p><button data-action="home-hero-cta">${en?'Shop now':'تسوّق الآن'} ${icon('arrow')}</button></div></section>`;}
+ 
+ // Image crops use source coordinates. The two SVG viewports crop first, then scale uniformly.
+ const photoSources={
+@@ -99,7 +102,7 @@ const goto=(label,route,cls='primary')=>`<button class="${cls}" data-go="${route
+ function toast(msg){$('#toast').innerHTML=esc(localizeText(msg));$('#toast').classList.add('visible');clearTimeout(ui.toastTimer);ui.toastTimer=setTimeout(()=>$('#toast').classList.remove('visible'),3200);}
+ function top(title,right=''){const curLang=window.MonarcaI18n?.language()||'ar';const desktopNav=`<nav class="desktop-nav-links" aria-label="Desktop Navigation"><a href="#home" class="desktop-nav-link ${ui.route==='home'?'active':''}">${localizeText('الرئيسية')}</a><a href="#categories" class="desktop-nav-link ${ui.route==='categories'?'active':''}">${localizeText('الأقسام')}</a><a href="#wishlist" class="desktop-nav-link ${ui.route==='wishlist'?'active':''}">${localizeText('المفضلة')}</a><a href="#cart" class="desktop-nav-link ${ui.route==='cart'?'active':''}">${localizeText('السلة')}</a><a href="#account" class="desktop-nav-link ${ui.route==='account'?'active':''}">${localizeText('حسابي')}</a><div class="header-lang-switch desktop-only-lang" title="Switch Language / تبديل اللغة"><button type="button" class="lang-opt ${curLang==='ar'?'active':''}" data-action="quick-lang" data-val="ar">العربية</button><button type="button" class="lang-opt ${curLang==='en'?'active':''}" data-action="quick-lang" data-val="en">English</button></div></nav>`;return `<header class="page-top"><div class="page-top-main"><button class="icon-btn" data-action="back" aria-label="${localizeText('رجوع')}">${icon('back')}</button><h1>${title}</h1></div>${desktopNav}<div class="page-top-actions"><button type="button" class="header-lang-compact" data-action="quick-lang" data-val="${curLang==='ar'?'en':'ar'}" title="${curLang==='ar'?'Switch to English':'التبديل إلى العربية'}"><span>${curLang==='ar'?'EN':'عربي'}</span></button>${right||'<span class="spacer"></span>'}</div></header>${['categories','search','results','collection'].includes(ui.route.split('/')[0])?departmentTabs():''}`;}
+ function empty(title,text,ico='bag',label='ابدأ التسوق',route='home'){return `<div class="empty"><div class="empty-icon">${icon(ico)}</div><h2>${title}</h2><p>${text}</p>${goto(label,route)}</div>`;}
+-function go(route){if(ui.placing)return;if(ui.photoScanning&&route!=='camera')ui.photoScanning=false;ui.scrolls[ui.route]=app.scrollTop;if(route===ui.route){render();return;}if(!ui.backing)ui.navStack.push(ui.route);ui.backing=false;location.hash=route;}
++function go(route){if(ui.placing)return;if(ui.photoScanning&&route!=='camera')ui.photoScanning=false;ui.scrolls[ui.route]=app.scrollTop;ui.winScrolls=ui.winScrolls||{};ui.winScrolls[ui.route]=window.scrollY||0;if(route===ui.route){render();return;}if(!ui.backing)ui.navStack.push(ui.route);ui.backing=false;location.hash=route;}
+ function back(){if(ui.route==='success'){go('orders');return;}const r=ui.navStack.pop()||'home';ui.backing=true;go(r);}
+ function sheet(title,body){$('#toast').classList.remove('visible');ui.sheetTrigger=document.activeElement;app.inert=true;$('#bottom-nav').inert=true;overlays.innerHTML=localizeMarkup(`<div class="overlay"><section class="sheet" role="dialog" aria-modal="true" aria-label="${esc(title)}"><div class="sheet-head"><h2>${title}</h2><button class="icon-btn" data-action="close-sheet" aria-label="إغلاق">${icon('close')}</button></div>${body}</section></div>`);setTimeout(()=>overlays.querySelector('input,button,select')?.focus(),20);}
+ function closeSheet(){overlays.innerHTML='';app.inert=false;$('#bottom-nav').inert=false;ui.sheetTrigger?.focus();}
+@@ -164,7 +167,83 @@ function desktopFooter() {
+   return `<footer class="site-policy-footer"><div class="site-policy-footer-inner"><nav class="site-policy-links" aria-label="${en?'Store policies':'سياسات المتجر'}">${links.map(([label,route])=>`<a href="#policy/${route}">${label}</a>`).join('')}</nav>${companyContact(en)}</div></footer>`;
+ }
+ 
+-function home(){const curLang=window.MonarcaI18n?.language()||'ar';const compactLangBtn=`<button type="button" class="header-lang-compact" data-action="quick-lang" data-val="${curLang==='ar'?'en':'ar'}" title="${curLang==='ar'?'Switch to English':'التبديل إلى العربية'}"><span>${curLang==='ar'?'EN':'عربي'}</span></button>`;const desktopLangPill=`<div class="header-lang-switch desktop-only-lang" title="Switch Language / تبديل اللغة"><button type="button" class="lang-opt ${curLang==='ar'?'active':''}" data-action="quick-lang" data-val="ar">العربية</button><button type="button" class="lang-opt ${curLang==='en'?'active':''}" data-action="quick-lang" data-val="en">English</button></div>`;return `<div class="announcement monarca-announcement">${icon('truck')} <span>${curLang==='en'?'Fast Delivery across all 18 Iraq Governorates · Free local delivery from $75':'التوصيل السريع لكافة محافظات العراق الـ ١٨ · توصيل محلي مجاني من ٧٥ دولاراً'}</span> ${icon('truck')}</div><header class="home-header monarca-header"><div class="brand-row"><button class="icon-btn photo-entry" data-go="camera" aria-label="البحث بالصورة">${icon('camera')}</button><button class="monarca-wordmark" data-go="home" aria-label="Monarca">Monarca<span class="monarca-wing" aria-hidden="true"></span></button><nav class="desktop-nav-links" aria-label="Desktop Navigation"><a href="#home" class="desktop-nav-link active">${localizeText('الرئيسية')}</a><a href="#categories" class="desktop-nav-link">${localizeText('الأقسام')}</a><a href="#wishlist" class="desktop-nav-link">${localizeText('المفضلة')}</a><a href="#cart" class="desktop-nav-link">${localizeText('السلة')}</a><a href="#account" class="desktop-nav-link">${localizeText('حسابي')}</a>${desktopLangPill}</nav>${compactLangBtn}<button class="icon-btn" data-go="menu" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button></div></header>${departmentTabs()}${homeDepartmentHero()}<nav class="round-categories" aria-label="تسوّقي حسب القسم">${categories.filter(([c])=>c!=='all').map(([c,n,img])=>`<button data-action="home-category" data-value="${c}" aria-label="${n}">${departmentCategoryPhoto(c,n,img)}<b>${n}</b></button>`).join('')}</nav><section class="home-products"><div class="section-head"><h2>${curLang==='en'?(department()==='men'?"Men's edit":"Women's edit"):(department()==='men'?'مختارات الرجال':'مختارات النساء')}</h2><button data-action="home-category" data-value="all">عرض الكل ${icon('arrow')}</button></div>${homeDepartmentSelection().length?grid(homeDepartmentSelection(),'home'):`<div class="department-empty"><h3>${curLang==='en'?'New pieces coming soon':'قريباً، اختيارات جديدة'}</h3><p>${curLang==='en'?'There are no pieces in this collection yet.':'لا توجد قطع في هذه المجموعة حالياً.'}</p></div>`}</section>${window.Monarca?.sourceSections?.()||''}${bestSellersSection()}<button class="monarca-delivery" data-action="delivery">${icon('pin')} التوصيل إلى ${esc(ui.deliveryCity||state.address?.city||'بغداد')} ${icon('chevron')}</button><div class="benefits"><div>${icon('truck')}توصيل داخل العراق</div><div>${icon('card')}Visa · Mastercard</div><div>${icon('shield')}تسوّق بثقة</div></div><section class="journal"><small>FIND YOUR INSPIRATION</small><h3>أعجبتك قطعة في صورة؟</h3><button class="text-link" data-go="camera">ابحثي عن قطع مشابهة ${icon('camera')}</button></section><div class="section-head"><h2>اكتشفي أكثر</h2><button data-go="search">البحث عن المنتجات ${icon('search')}</button></div><div class="page-content" style="padding-top:0">${goto('قسائم الخصم','coupons','secondary')}</div><div class="app-footer">MONARCA · TIMELESS ELEGANCE</div>${desktopFooter()}`;}
++function homeFeedFooterMarkup(totalCount,visibleCount,curLang=window.MonarcaI18n?.language()||'ar'){
++ const en=curLang==='en',fmt=n=>en?String(n):ar(n);
++ if(visibleCount<totalCount){const rem=totalCount-visibleCount;return `<div id="home-feed-sentinel" class="home-feed-more"><button type="button" class="secondary home-load-more-btn" data-action="home-load-more">${en?`Show more (${fmt(rem)})`:`عرض المزيد (${fmt(rem)})`}</button></div>`;}
++ if(totalCount>0)return `<div class="home-feed-end">${icon('check')}<span>${en?`Showing all ${fmt(totalCount)} pieces`:`عُرضت جميع القطع · ${fmt(totalCount)} قطعة`}</span></div>`;
++ return '';
++}
++function homeFeedSectionMarkup(curLang=window.MonarcaI18n?.language()||'ar'){
++ const en=curLang==='en',fmt=n=>en?String(n):ar(n);
++ const activeSource=['all','iraq','china'].includes(ui.homeSource)?ui.homeSource:'all';
++ const allItems=homeDepartmentAll();
++ const iraqCount=allItems.filter(p=>homeProductSource(p)==='iraq').length;
++ const chinaCount=allItems.filter(p=>homeProductSource(p)==='china').length;
++ const filteredItems=homeDepartmentSelection(activeSource);
++ const limit=Math.max(HOME_BATCH_SIZE,Number(ui.homeLimit)||HOME_BATCH_SIZE);
++ const visibleItems=filteredItems.slice(0,limit);
++ const contextCopy=activeSource==='iraq'?(en?'Ready in Iraq · Express delivery in 3–4 days · Free from $75':'متوفر جاهز في العراق · توصيل سريع خلال ٣–٤ أيام · مجاناً من ٧٥$'):activeSource==='china'?(en?'Air freight from our international warehouse · 15–20 days · Secure card payment':'شحن جوي من مستودعنا الدولي · ١٥–٢٠ يوماً · الدفع الآمن بالبطاقة'):(en?'All ready & international pieces · Delivery across Iraq':'جميع القطع الجاهزة والدولية · التوصيل لكافة محافظات العراق');
++ if(!allItems.length){
++  return `<section class="home-products" id="home-feed"><div class="section-head"><h2>${en?(department()==='men'?"Men's Collection":"Women's Collection"):(department()==='men'?'مجموعة الرجال':'مجموعة النساء')}</h2><button data-action="home-category" data-value="all">${en?'Filter & search':'تصفية وبحث'} ${icon('arrow')}</button></div><div class="department-empty"><h3>${en?'New pieces coming soon':'قريباً، اختيارات جديدة'}</h3><p>${en?'There are no pieces in this collection yet.':'لا توجد قطع في هذه المجموعة حالياً.'}</p></div></section>`;
++ }
++ return `<section class="home-products" id="home-feed"><div class="section-head"><h2>${en?(department()==='men'?"Men's Collection":"Women's Collection"):(department()==='men'?'مجموعة الرجال':'مجموعة النساء')}</h2><button data-action="home-category" data-value="all">${en?'Filter & search':'تصفية وبحث'} ${icon('arrow')}</button></div><div class="home-source-bar"><div class="home-source-tabs" role="group" aria-label="${en?'Filter by delivery option':'تصفية حسب التوفر والتوصيل'}"><button type="button" data-action="home-source" data-value="all" class="${activeSource==='all'?'active':''}" aria-pressed="${activeSource==='all'}"><span>${en?'All':'الكل'}</span><i class="home-source-count">${fmt(allItems.length)}</i></button><button type="button" data-action="home-source" data-value="iraq" class="${activeSource==='iraq'?'active':''}" aria-pressed="${activeSource==='iraq'}">${icon('box')}<span>${en?'Ready · Express':'جاهز · توصيل سريع'}</span><i class="home-source-count">${fmt(iraqCount)}</i></button><button type="button" data-action="home-source" data-value="china" class="${activeSource==='china'?'active':''}" aria-pressed="${activeSource==='china'}">${icon('globe')}<span>${en?'International':'شحن دولي'}</span><i class="home-source-count">${fmt(chinaCount)}</i></button></div></div><div class="home-source-context is-${activeSource}"><p>${icon(activeSource==='china'?'globe':'truck')}<span>${contextCopy}</span></p><button type="button" class="home-city-pill" data-action="delivery">${icon('pin')}<span>${esc(ui.deliveryCity||state.address?.city||'بغداد')}</span></button></div>${filteredItems.length?`<div class="product-grid" id="home-product-grid">${visibleItems.map(p=>card(p,'product')).join('')}</div><div id="home-feed-footer">${homeFeedFooterMarkup(filteredItems.length,visibleItems.length,curLang)}</div>`:`<div class="department-empty home-filter-empty"><h3>${en?'No pieces in this delivery option yet':'لا توجد قطع ضمن هذا الخيار حالياً'}</h3><p>${en?'Switch back to All to browse every available piece.':'اعرضي الكل لمشاهدة جميع القطع المتاحة.'}</p><button type="button" class="secondary" data-action="home-source" data-value="all">${en?'Show all pieces':'عرض جميع القطع'}</button></div>`}</section>`;
++}
++let homeFeedObserver=null;
++function appendHomeFeedBatch(){
++ if(ui.route!=='home')return;
++ const items=homeDepartmentSelection(ui.homeSource||'all');
++ const prev=Math.max(HOME_BATCH_SIZE,Number(ui.homeLimit)||HOME_BATCH_SIZE);
++ if(prev>=items.length)return;
++ const next=Math.min(items.length,prev+HOME_BATCH_SIZE);
++ ui.homeLimit=next;
++ const gridEl=document.getElementById('home-product-grid');
++ const footerEl=document.getElementById('home-feed-footer');
++ if(gridEl&&footerEl){
++  const curLang=window.MonarcaI18n?.language()||'ar';
++  gridEl.insertAdjacentHTML('beforeend',localizeMarkup(items.slice(prev,next).map(p=>card(p,'product')).join('')));
++  footerEl.innerHTML=localizeMarkup(homeFeedFooterMarkup(items.length,next,curLang));
++  observeHomeFeed();
++ }else{
++  render(true);
++ }
++}
++function observeHomeFeed(){
++ if(homeFeedObserver){homeFeedObserver.disconnect();homeFeedObserver=null;}
++ if(ui.route!=='home'||typeof IntersectionObserver==='undefined')return;
++ const sentinel=document.getElementById('home-feed-sentinel');
++ if(!sentinel)return;
++ homeFeedObserver=new IntersectionObserver(entries=>{
++  if(entries.some(entry=>entry.isIntersecting))appendHomeFeedBatch();
++ },{root:null,rootMargin:'520px 0px'});
++ homeFeedObserver.observe(sentinel);
++}
++function checkHomeScrollLoad(){
++ if(ui.route!=='home')return;
++ const sentinel=document.getElementById('home-feed-sentinel');
++ if(!sentinel)return;
++ const rect=sentinel.getBoundingClientRect();
++ const viewHeight=window.innerHeight||document.documentElement?.clientHeight||800;
++ if(rect.top<=viewHeight+480)appendHomeFeedBatch();
++}
++app.addEventListener('scroll',checkHomeScrollLoad,{passive:true});
++window.addEventListener('scroll',checkHomeScrollLoad,{passive:true});
++function setHomeSource(value){
++ if(!['all','iraq','china'].includes(value))return;
++ ui.homeSource=value;ui.homeLimit=HOME_BATCH_SIZE;
++ const feedEl=document.getElementById('home-feed');
++ if(feedEl&&ui.route==='home'){
++  const curLang=window.MonarcaI18n?.language()||'ar';
++  const topBefore=feedEl.getBoundingClientRect().top;
++  feedEl.outerHTML=localizeMarkup(homeFeedSectionMarkup(curLang));
++  const updated=document.getElementById('home-feed');
++  if(updated&&topBefore<0)updated.scrollIntoView({behavior:'smooth',block:'start'});
++  observeHomeFeed();
++ }else{
++  render(true);
++ }
++}
++
++function home(){const curLang=window.MonarcaI18n?.language()||'ar';const compactLangBtn=`<button type="button" class="header-lang-compact" data-action="quick-lang" data-val="${curLang==='ar'?'en':'ar'}" title="${curLang==='ar'?'Switch to English':'التبديل إلى العربية'}"><span>${curLang==='ar'?'EN':'عربي'}</span></button>`;const desktopLangPill=`<div class="header-lang-switch desktop-only-lang" title="Switch Language / تبديل اللغة"><button type="button" class="lang-opt ${curLang==='ar'?'active':''}" data-action="quick-lang" data-val="ar">العربية</button><button type="button" class="lang-opt ${curLang==='en'?'active':''}" data-action="quick-lang" data-val="en">English</button></div>`;return `<div class="announcement monarca-announcement">${icon('truck')} <span>${curLang==='en'?'Fast Delivery across all 18 Iraq Governorates · Free local delivery from $75':'التوصيل السريع لكافة محافظات العراق الـ ١٨ · توصيل محلي مجاني من ٧٥ دولاراً'}</span> ${icon('truck')}</div><header class="home-header monarca-header"><div class="brand-row"><button class="icon-btn photo-entry" data-go="camera" aria-label="البحث بالصورة">${icon('camera')}</button><button class="monarca-wordmark" data-go="home" aria-label="Monarca">Monarca<span class="monarca-wing" aria-hidden="true"></span></button><nav class="desktop-nav-links" aria-label="Desktop Navigation"><a href="#home" class="desktop-nav-link active">${localizeText('الرئيسية')}</a><a href="#categories" class="desktop-nav-link">${localizeText('الأقسام')}</a><a href="#wishlist" class="desktop-nav-link">${localizeText('المفضلة')}</a><a href="#cart" class="desktop-nav-link">${localizeText('السلة')}</a><a href="#account" class="desktop-nav-link">${localizeText('حسابي')}</a>${desktopLangPill}</nav>${compactLangBtn}<button class="icon-btn" data-go="menu" aria-label="فتح القائمة"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16M4 12h16M4 19h16"/></svg></button></div></header>${departmentTabs()}${homeDepartmentHero()}<nav class="round-categories" aria-label="تسوّقي حسب القسم">${categories.filter(([c])=>c!=='all').map(([c,n,img])=>`<button data-action="home-category" data-value="${c}" aria-label="${n}">${departmentCategoryPhoto(c,n,img)}<b>${n}</b></button>`).join('')}</nav>${homeFeedSectionMarkup(curLang)}<div class="benefits"><div>${icon('truck')}توصيل داخل العراق</div><div>${icon('card')}Visa · Mastercard</div><div>${icon('shield')}تسوّق بثقة</div></div><div class="app-footer">MONARCA · TIMELESS ELEGANCE</div>${desktopFooter()}`;}
+ 
+ function search(){return `${top('ابحثي عن إلهامك')}<div class="page-content"><form id="search-form"><label class="sr-only" for="search-input">ابحث عن المنتجات</label><div class="input-wrap">${icon('search')}<input id="search-input" name="query" type="search" value="${esc(ui.query)}" placeholder="حقائب، قمصان، أحذية..." autocomplete="off"><button class="icon-btn" type="submit" aria-label="بحث">${icon('arrow')}</button></div></form><div class="inline-row" style="margin:24px 0 14px"><h2 style="font-size:14px;font-weight:500">عمليات بحث رائجة</h2><span class="overline">THE SEARCH EDIT</span></div>${['حقيبة','ساتان','حذاء رياضي','جاكيت'].map(t=>`<button class="recent-item" data-action="search-term" data-value="${t}">${icon('clock')}${t}${icon('arrow')}</button>`).join('')}<div class="divider"></div><div class="info-box">${icon('camera')}<div>لديك صورة لقطعة أعجبتك؟<br>ابحثي بالصورة واكتشفي منتجات مشابهة.</div></div><div class="button-stack">${goto(icon('camera')+' البحث بالصورة','camera','secondary')}</div></div>`;}
+ function filtered(){let ps=listedProducts().filter(p=>(ui.category==='all'||ui.category==='offers'&&p.old||p.cat===ui.category)&&p.price<=ui.max);const q=ui.query.trim().toLowerCase();if(q)ps=ps.filter(p=>(p.name+' '+p.keywords+' '+p.material).toLowerCase().includes(q));if(ui.sort==='low')ps.sort((a,b)=>a.price-b.price);if(ui.sort==='high')ps.sort((a,b)=>b.price-a.price);if(ui.sort==='new')ps.reverse();return ps;}
+@@ -241,7 +320,7 @@ function legalPolicy(id='terms'){
+  return `${top(page.title)}<article class="page-content policy-section site-policy-document"><h1>${page.title}</h1>${page.sections.map(text=>`<p>${text}</p>`).join('')}${id==='shipping'?companyContact(en):''}</article>`;
+ }
+ const views={home,search,results,categories:categoriesView,camera,'photo-results':photoResults,wishlist:wish,cart:cartView,address:addressForm,addresses,checkout,payment,success,orders,account,login,coupons,notifications,support,settings,policy:legalPolicy};
+-function render(keep=false){refreshCategoryLabels();const resetBtn=$('#reset-demo');if(resetBtn)resetBtn.disabled=ui.placing;const scroll=app.scrollTop;const [name,id]=ui.route.split('/');let content=plugins.routes[name]?plugins.routes[name](id):name==='product'?productView(id):name==='order'?orderDetail(id):name==='tracking'?tracking(id):name==='return'?returnView(id):(views[name]||home)(id);if(name!=='home')content+=desktopFooter();app.innerHTML=localizeMarkup(`<main class="route-fade">${content}</main>`);const nav=[['home','home','الرئيسية'],['categories','grid','الأقسام'],['wishlist','heart','المفضلة'],['cart','bag','السلة'],['account','user','حسابي']];const count=state.cart.reduce((s,l)=>s+l.qty,0);const bottomNavEl=$('#bottom-nav');if(bottomNavEl){if(name==='product'&&products.some(p=>p.id===Number(id)&&!p.catalogUnavailable)){const isAr=(window.MonarcaI18n?.language()||'ar')==='ar';bottomNavEl.classList.add('is-product-bar');bottomNavEl.setAttribute('aria-label',isAr?'شراء المنتج':'Product actions');bottomNavEl.innerHTML=localizeMarkup(`<div class="product-fixed-bar">${btn(icon('bag')+' '+(isAr?'أضف إلى السلة':'Add to bag'),'add-cart','primary')}${btn(isAr?'اشترِ الآن':'Buy now','buy-now','secondary')}</div>`);document.body.classList.add('route-product');}else{bottomNavEl.classList.remove('is-product-bar');document.body.classList.remove('route-product');bottomNavEl.setAttribute('aria-label',localizeText('التنقل الرئيسي'));bottomNavEl.innerHTML=localizeMarkup(nav.map(([r,i,t])=>`<button data-go="${r}" class="${name===r?'active':''}" ${name===r?'aria-current="page"':''}>${icon(i)}<span>${t}</span>${r==='cart'&&count?`<i class="nav-badge">${ar(count)}</i>`:''}</button>`).join(''));}}renderStudio();app.scrollTop=keep?scroll:ui.scrolls[ui.route]||0;if(!keep){try{window.scrollTo({top:0,left:0,behavior:'instant'});}catch{window.scrollTo(0,0);}if(document.documentElement)document.documentElement.scrollTop=0;if(document.body)document.body.scrollTop=0;}}
++function render(keep=false){refreshCategoryLabels();const resetBtn=$('#reset-demo');if(resetBtn)resetBtn.disabled=ui.placing;const scroll=app.scrollTop;const winScroll=window.scrollY||0;const [name,id]=ui.route.split('/');let content=plugins.routes[name]?plugins.routes[name](id):name==='product'?productView(id):name==='order'?orderDetail(id):name==='tracking'?tracking(id):name==='return'?returnView(id):(views[name]||home)(id);if(name!=='home')content+=desktopFooter();app.innerHTML=localizeMarkup(`<main class="route-fade">${content}</main>`);const nav=[['home','home','الرئيسية'],['categories','grid','الأقسام'],['wishlist','heart','المفضلة'],['cart','bag','السلة'],['account','user','حسابي']];const count=state.cart.reduce((s,l)=>s+l.qty,0);const bottomNavEl=$('#bottom-nav');if(bottomNavEl){if(name==='product'&&products.some(p=>p.id===Number(id)&&!p.catalogUnavailable)){const isAr=(window.MonarcaI18n?.language()||'ar')==='ar';bottomNavEl.classList.add('is-product-bar');bottomNavEl.setAttribute('aria-label',isAr?'شراء المنتج':'Product actions');bottomNavEl.innerHTML=localizeMarkup(`<div class="product-fixed-bar">${btn(icon('bag')+' '+(isAr?'أضف إلى السلة':'Add to bag'),'add-cart','primary')}${btn(isAr?'اشترِ الآن':'Buy now','buy-now','secondary')}</div>`);document.body.classList.add('route-product');}else{bottomNavEl.classList.remove('is-product-bar');document.body.classList.remove('route-product');bottomNavEl.setAttribute('aria-label',localizeText('التنقل الرئيسي'));bottomNavEl.innerHTML=localizeMarkup(nav.map(([r,i,t])=>`<button data-go="${r}" class="${name===r?'active':''}" ${name===r?'aria-current="page"':''}>${icon(i)}<span>${t}</span>${r==='cart'&&count?`<i class="nav-badge">${ar(count)}</i>`:''}</button>`).join(''));}}renderStudio();observeHomeFeed();app.scrollTop=keep?scroll:ui.scrolls[ui.route]||0;const targetWin=keep?winScroll:(name==='home'?(ui.winScrolls?.home||0):0);try{window.scrollTo({top:targetWin,left:0,behavior:'instant'});}catch{window.scrollTo(0,targetWin);}if(!targetWin){if(document.documentElement)document.documentElement.scrollTop=0;if(document.body)document.body.scrollTop=0;}}
+ function renderStudio(){const nav=$('#page-nav');if(nav)nav.innerHTML='';}
+ function changeRoute(){closeSheet();let next=decodeURIComponent(location.hash.slice(1)||'home');if(['home','cart','categories','search','account','orders','wishlist'].includes(next))ui.buyNow=null;ui.previous=ui.route;ui.route=next;if(!next.startsWith('product/'))ui.productId=null;for(const hook of plugins.onRoute)hook(next.split('/')[0],next.split('/')[1]);render();}
+ function filterSheet(){sheet('تصفية وترتيب',`<form id="filter-form"><p class="sheet-label">القسم</p><div class="pill-row">${categories.map(([v,n])=>`<label class="pill" style="display:flex;gap:7px;align-items:center"><input type="radio" name="category" value="${v}" ${ui.category===v?'checked':''}>${n}</label>`).join('')}</div><label class="field" style="margin-top:23px"><span>الترتيب</span><select name="sort">${[['recommended','مختارة لك'],['low','السعر: من الأقل للأعلى'],['high','السعر: من الأعلى للأقل'],['new','الأحدث أولاً']].map(([v,n])=>`<option value="${v}" ${ui.sort===v?'selected':''}>${n}</option>`).join('')}</select></label><label class="field"><span>الحد الأعلى للسعر</span><select name="max">${[100,200,350,commerce.priceCeiling].map(n=>`<option value="${n}" ${ui.max===n?'selected':''}>${moneyText(n)}</option>`).join('')}</select></label><div class="button-stack"><button type="submit" class="primary">عرض النتائج</button>${btn('إعادة ضبط','reset-filter','secondary')}</div></form>`);}
+@@ -265,6 +344,9 @@ document.addEventListener('click',e=>{if(ui.placing){e.preventDefault();return;}
+ case 'department':setDepartment(v);break;case 'back':back();break;case 'close-sheet':closeSheet();break;
+ case 'store-contact':openContact(el.dataset.context,el.dataset.order);break;
+ case 'store-contact-help':closeSheet();go('support');break;
++case 'home-source':setHomeSource(v);break;
++case 'home-load-more':appendHomeFeedBatch();break;
++case 'home-hero-cta':{const feed=document.getElementById('home-feed');if(feed)feed.scrollIntoView({behavior:'smooth',block:'start'});else go('results');break;}
+ case 'home-category':ui.catalogFilter={};ui.category=v;ui.query='';ui.max=commerce.priceCeiling;ui.sort='recommended';go('results');break;
+ case 'search-term':ui.query=v;ui.category='all';go('results');break;
+ case 'filter':filterSheet();break;
+diff --git a/monarca-mobile-app/www/catalog-v4.js b/monarca-mobile-app/www/catalog-v4.js
+index 5930323..ebfcd28 100644
+--- a/monarca-mobile-app/www/catalog-v4.js
++++ b/monarca-mobile-app/www/catalog-v4.js
+@@ -28,7 +28,7 @@
+   const get = id => products.find(p => p.id === Number(id) && !p.catalogUnavailable);
+   const catPhoto = (img, cls = '', mode = 'product') => M.photo({ img, name: 'صورة مرجعية للقسم' }, cls, mode);
+   const sourceOf = p => M.fulfillmentSource?.(p) || (p.fulfillment === 'preorder' ? 'china' : 'iraq');
+-  const sourceTitle = source => { const en = window.MonarcaI18n?.language() === 'en'; return source === 'iraq' ? (en ? 'Express' : 'توصيل سريع') : source === 'china' ? (en ? 'International' : 'شحن دولي') : (en ? 'All products' : 'جميع المنتجات'); };
++  const sourceTitle = source => { const en = window.MonarcaI18n?.language() === 'en'; return source === 'iraq' ? (en ? 'Ready · Express' : 'جاهز · توصيل سريع') : source === 'china' ? (en ? 'International' : 'شحن دولي') : (en ? 'All products' : 'جميع المنتجات'); };
+   function sourceTabs() { const source = filters().source, en = window.MonarcaI18n?.language() === 'en'; return `<nav class="src47-tabs" aria-label="${en ? 'Stock location' : 'موقع المخزون'}">${['all', 'iraq', 'china'].map(v => `<button type="button" data-action="cat-source" data-value="${v}" class="${source === v ? 'active' : ''}" aria-pressed="${source === v}">${sourceTitle(v)}</button>`).join('')}</nav><p class="src47-context">${source === 'iraq' ? (en ? 'Delivered in 3–4 days · Online payment by Visa or Mastercard' : 'توصيل خلال ٣ إلى ٤ أيام · الدفع الإلكتروني ببطاقة Visa أو Mastercard') : source === 'china' ? (en ? 'Air freight: 15–20 days · Secure card payment' : 'شحن جوي: 15 إلى 20 يوماً · الدفع الآمن بالبطاقة') : (en ? 'Delivery and payment depend on stock location' : 'التوصيل والدفع حسب موقع المخزون')}</p>`; }
+   const initialFilter = () => ({ sub: 'all', source: 'all', min: 0, max: 800, color: 'all', size: 'all', stock: false });
+   function filters() { ui.catalogFilter = { ...initialFilter(), ...(ui.catalogFilter || {}) }; return ui.catalogFilter; }
+diff --git a/monarca-mobile-app/www/sourcing-v47.css b/monarca-mobile-app/www/sourcing-v47.css
+index 05765ca..041949f 100644
+--- a/monarca-mobile-app/www/sourcing-v47.css
++++ b/monarca-mobile-app/www/sourcing-v47.css
+@@ -19,3 +19,228 @@
+ .src47-context{margin:0 18px 18px;text-align:start}
+ .cat-screen>.src47-shops{margin-bottom:24px}
+ @media(max-width:360px){.src47-shops{margin-inline:12px}.src47-shop-grid{gap:9px}.src47-shop{padding:13px 10px}.src47-shop>b{font-size:15px}.src47-shop-time{font-size:13.5px}.src47-tabs{margin-inline:12px}.src47-tabs button{font-size:13px}}
++
++/* Home continuous catalog feed & sticky Ready/International filter bar */
++.phone .round-categories{padding-bottom:14px}
++.home-products{scroll-margin-top:12px}
++.home-products .card-image,.phone .home-products .card-image{aspect-ratio:4/5!important;border-radius:14px!important}
++.home-products .card-swatches{display:flex!important;justify-content:center;gap:5px;margin-top:6px}
++.home-products .badge{display:inline-block!important}
++
++.home-source-bar{
++  position:-webkit-sticky;
++  position:sticky;
++  top:calc(env(safe-area-inset-top,0px) + 6px);
++  z-index:25;
++  margin:0 14px 10px;
++  padding:5px;
++  background:rgba(248,245,239,0.95);
++  -webkit-backdrop-filter:blur(12px);
++  backdrop-filter:blur(12px);
++  border:1px solid #dfd4c6;
++  border-radius:14px;
++  box-shadow:0 4px 16px rgba(48,34,24,0.06);
++}
++.home-source-tabs{
++  display:flex;
++  align-items:stretch;
++  gap:5px;
++}
++.home-source-tabs>button{
++  flex:1 1 0;
++  min-width:0;
++  min-height:42px;
++  padding:6px 8px;
++  border:0;
++  border-radius:10px;
++  background:transparent;
++  color:#5b4a3c;
++  font-family:var(--font);
++  font-size:12.5px;
++  font-weight:700;
++  line-height:1.35;
++  display:inline-flex;
++  align-items:center;
++  justify-content:center;
++  gap:5px;
++  transition:background .18s ease,color .18s ease,box-shadow .18s ease;
++}
++.home-source-tabs>button[data-value="all"]{
++  flex:0 0 auto;
++  padding-inline:12px;
++}
++.home-source-tabs>button svg{
++  width:15px;
++  height:15px;
++  flex-shrink:0;
++  stroke-width:1.7;
++}
++.home-source-tabs>button>span{
++  min-width:0;
++  white-space:nowrap;
++  overflow:hidden;
++  text-overflow:ellipsis;
++}
++.home-source-tabs>button.active{
++  background:var(--brown);
++  color:#fffaf4;
++  box-shadow:0 2px 8px rgba(48,34,24,0.18);
++}
++.home-source-count{
++  font-style:normal;
++  font-size:11px;
++  font-weight:700;
++  line-height:1;
++  min-width:20px;
++  height:20px;
++  padding:0 5px;
++  border-radius:999px;
++  background:rgba(82,59,47,0.09);
++  color:#6e5a49;
++  display:inline-flex;
++  align-items:center;
++  justify-content:center;
++  flex-shrink:0;
++}
++.home-source-tabs>button.active .home-source-count{
++  background:rgba(255,250,244,0.22);
++  color:#fffaf4;
++}
++
++.home-source-context{
++  display:flex;
++  align-items:center;
++  justify-content:space-between;
++  gap:8px;
++  margin:0 14px 16px;
++  padding:8px 11px;
++  border-radius:11px;
++  background:#f2ece3;
++  border:1px solid #e4d9cb;
++  color:#5d4c3d;
++  font-size:12px;
++  line-height:1.55;
++}
++.home-source-context.is-iraq{
++  background:#eef2ea;
++  border-color:#d5dfd0;
++  color:#485942;
++}
++.home-source-context.is-china{
++  background:#f3ebdf;
++  border-color:#e3d4be;
++  color:#6c533b;
++}
++.home-source-context>p{
++  margin:0;
++  display:flex;
++  align-items:center;
++  gap:6px;
++  flex:1;
++  min-width:0;
++}
++.home-source-context>p svg{
++  width:15px;
++  height:15px;
++  flex-shrink:0;
++}
++.home-city-pill{
++  display:inline-flex;
++  align-items:center;
++  gap:4px;
++  min-height:30px!important;
++  height:auto;
++  padding:4px 10px;
++  border-radius:999px;
++  background:rgba(255,255,255,0.82);
++  border:1px solid #dcd0c1;
++  color:var(--brown);
++  font-size:11.5px;
++  font-weight:700;
++  white-space:nowrap;
++  flex-shrink:0;
++}
++.home-city-pill svg{
++  width:13px;
++  height:13px;
++  flex-shrink:0;
++}
++
++.home-feed-more{
++  padding:4px 15px 26px;
++  display:flex;
++  justify-content:center;
++}
++.home-load-more-btn{
++  max-width:280px;
++  width:100%;
++  min-height:46px;
++  border-radius:999px!important;
++  font-size:13.5px;
++  font-weight:700;
++}
++.home-feed-end{
++  display:flex;
++  align-items:center;
++  justify-content:center;
++  gap:7px;
++  padding:4px 15px 24px;
++  font-size:12.5px;
++  color:var(--muted);
++}
++.home-feed-end svg{
++  width:15px;
++  height:15px;
++  color:#64715e;
++  flex-shrink:0;
++}
++.home-filter-empty{
++  padding:28px 18px 32px;
++}
++.home-filter-empty .secondary{
++  margin-top:14px;
++  max-width:240px;
++  margin-inline:auto;
++}
++
++@media(min-width:1024px){
++  .stage.mode-desktop .home-products,
++  .stage:not(.mode-tablet):not(.mode-mobile) .home-products{
++    scroll-margin-top:92px;
++  }
++  .stage.mode-desktop .home-source-bar,
++  .stage:not(.mode-tablet):not(.mode-mobile) .home-source-bar{
++    max-width:1328px;
++    margin:0 auto 14px;
++    padding:6px;
++    top:88px;
++    z-index:800;
++  }
++  .stage.mode-desktop .home-source-tabs>button,
++  .stage:not(.mode-tablet):not(.mode-mobile) .home-source-tabs>button{
++    min-height:46px;
++    font-size:14px;
++    padding:8px 16px;
++    gap:8px;
++  }
++  .stage.mode-desktop .home-source-tabs>button[data-value="all"],
++  .stage:not(.mode-tablet):not(.mode-mobile) .home-source-tabs>button[data-value="all"]{
++    padding-inline:22px;
++  }
++  .stage.mode-desktop .home-source-context,
++  .stage:not(.mode-tablet):not(.mode-mobile) .home-source-context{
++    max-width:1328px;
++    margin:0 auto 24px;
++    padding:10px 16px;
++    font-size:13.5px;
++  }
++}
++
++@media(max-width:365px){
++  .home-source-bar{margin-inline:10px;padding:4px}
++  .home-source-tabs{gap:3px}
++  .home-source-tabs>button{font-size:11.5px;padding:6px 5px;gap:4px}
++  .home-source-tabs>button>svg{display:none}
++  .home-source-tabs>button[data-value="all"]{padding-inline:9px}
++  .home-source-context{margin-inline:10px;font-size:11.5px;padding:7px 9px}
++}
