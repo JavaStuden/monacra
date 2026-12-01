@@ -4,7 +4,7 @@
     <view class="account-content"><view class="account-section"><view class="section-head"><text class="section-title">{{ t('orders') }}</text><button class="text-button" @click="go('orders')">{{ t('viewAll') }}</button></view><view class="order-shortcuts"><button v-for="shortcut in shortcuts" :key="shortcut.status" @click="go('orders', { status: shortcut.status })"><LineIcon :name="shortcut.icon" :size="24" /><text v-if="count(shortcut.status)" class="shortcut-count">{{ count(shortcut.status) }}</text><text>{{ t(shortcut.status) }}</text></button></view><text class="muted small">{{ t('deviceOrders') }}</text></view>
     <view class="account-stats"><button @click="go('wishlist')"><text class="stat-number">{{ state.wish.length }}</text><text>{{ t('wishlist') }}</text></button><button @click="go('orders')"><text class="stat-number">{{ state.orders.length }}</text><text>{{ t('orders') }}</text></button><button @click="go('address')"><text class="stat-number">{{ state.addresses.length }}</text><text>{{ t('addresses') }}</text></button></view>
     <view v-for="section in sections" :key="section.label" class="account-section"><text class="section-title">{{ t(section.label) }}</text><button v-for="item in section.items" :key="item.page" class="account-menu" @click="go(item.page)"><view class="menu-icon"><LineIcon :name="item.icon" :size="19" /></view><view><text class="account-menu-title">{{ t(item.label) }}</text><text class="muted">{{ t(item.note) }}</text></view><LineIcon name="arrow" :size="16" :mirror="state.language === 'en'" /></button></view>
-    <text class="footer-note">MONARCA · 4.7.0</text>
+    <text class="footer-note">MONARCA · 4.7.1</text>
     </view>
   </AppShell>
 </template>

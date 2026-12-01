@@ -21,7 +21,8 @@ const forbidden = [
   ['hidden preview mode', /preview\s*[=:]\s*['"]?1|isPreview/],
   ['fixed demo OTP', /(?:demo|test).{0,40}(?:otp|verification).{0,40}1234|1234.{0,40}(?:demo|test).{0,40}(?:otp|verification)/i],
   ['simulated payment', /(?:demo|mock|fake|simulat(?:e|ed|ion)).{0,40}(?:payment|checkout|refund)|pay-success|M-DEMO/i],
-  ['device simulator', /device-simulator|viewport switcher|sim-bar/]
+  ['device simulator', /device-simulator|viewport switcher|sim-bar/],
+  ['unreleased photo search', /chooseImage|NSCameraUsageDescription|NSPhotoLibraryUsageDescription|pages\/photo|photoSearch/]
 ];
 const failures = [];
 for (const file of sourceFiles) {

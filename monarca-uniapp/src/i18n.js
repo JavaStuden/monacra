@@ -15,7 +15,7 @@ const dictionary = {
   showAllPieces: ['عرض جميع القطع', 'Show all pieces'],
   menHero: ['أسلوبك، كل يوم', 'Style for every day'], menHeroNote: ['اكتشف مجموعة الرجال من Monarca.', 'Discover the Monarca menswear collection.'],
   departmentEmpty: ['قريباً، اختيارات جديدة', 'New pieces coming soon'], departmentEmptyNote: ['لا توجد قطع في هذه المجموعة حالياً.', 'There are no pieces in this collection yet.'],
-  share: ['مشاركة القطعة', 'Share piece'], photoSearch: ['البحث بالصورة', 'Photo inspiration'],
+  share: ['مشاركة القطعة', 'Share piece'],
   bagTitle: ['حقيبة التسوّق', 'Shopping bag'], selectAll: ['تحديد الكل', 'Select all'], saveForLater: ['نقل للمفضلة', 'Move to wishlist'],
   categories: ['الأقسام', 'Categories'], menu: ['القائمة', 'Menu'], viewAll: ['عرض الكل', 'View all'], selectedProducts: ['منتجات مختارة', 'Selected pieces'], shopCategory: ['التسوّق', 'Shop'], browseEdit: ['المختارات', 'The edit'], localTime: ['توصيل خلال ٣–٤ أيام', 'Delivery in 3–4 days'], internationalTime: ['توصيل خلال ١٥–٢٠ يوماً', 'Delivery in 15–20 days'],
   timeless: ['أناقة خالدة', 'Timeless elegance'], timelessNote: ['تفاصيل صغيرة تصنع فرقاً كبيراً', 'Small details make a lasting difference'], shopNow: ['التسوّق الآن', 'Shop now'],

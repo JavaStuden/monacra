@@ -2,7 +2,6 @@
   <view class="shell" :class="{ rtl: state.language === 'ar', 'without-nav': !nav && !purchase, 'home-screen': home, 'edge-screen': edge, 'purchase-screen': purchase }" :dir="state.language === 'ar' ? 'rtl' : 'ltr'">
     <view v-if="home" class="announcement"><LineIcon name="truck" :size="14" /><text>{{ text('التوصيل لكافة محافظات العراق الـ ١٨ · الدفع الآمن بالبطاقة', 'Across all 18 Iraq governorates · Secure card payment') }}</text><LineIcon name="truck" :size="14" /></view>
     <view v-if="home" class="home-header">
-      <button class="icon-button" :aria-label="t('photoSearch')" @click="go('photo')"><LineIcon name="camera" /></button>
       <button class="wordmark" aria-label="Monarca" @click="root('home')"><image src="/static/wordmark.svg" mode="aspectFit" /></button>
       <button class="language-button" @click="changeLanguage">{{ state.language === 'ar' ? 'EN' : 'عربي' }}</button>
       <button class="icon-button" :aria-label="t('menu')" @click="go('menu')"><LineIcon name="menu" /></button>

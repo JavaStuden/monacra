@@ -3,7 +3,6 @@
     { "path": "pages/home/index", "style": { "onReachBottomDistance": 360 } },
     { "path": "pages/categories/index" },
     { "path": "pages/search/index" },
-    { "path": "pages/photo/index" },
     { "path": "pages/menu/index" },
     { "path": "pages/catalog/index" },
     { "path": "pages/product/index" },
