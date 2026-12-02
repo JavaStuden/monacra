@@ -2,9 +2,7 @@
   <view class="round-categories">
     <button v-for="category in categories" :key="category" @click="go('catalog', { category })">
       <view class="category-circle" :class="{ 'category-circle-icon': !categoryImage(category) }">
-        <transition name="category-photo-fade">
-          <image v-if="categoryImage(category)" :key="categoryImage(category)" :src="categoryImage(category)" mode="aspectFill" />
-        </transition>
+        <CategoryImageRotator v-if="categoryImagesFor(category).length" :key="category" :images="categoryImagesFor(category)" :stagger="categories.indexOf(category) * 650" />
         <LineIcon v-if="!categoryImage(category)" :name="icons[category] || 'tag'" :size="28" />
       </view>
       <text>{{ t(category) }}</text>
@@ -15,6 +13,7 @@
 import { computed, onBeforeUnmount, onMounted, reactive, watch } from 'vue'; import { state, go, browseProducts } from '../store.js';
 import { t } from '../i18n.js';
 import LineIcon from './LineIcon.vue';
+import CategoryImageRotator from './CategoryImageRotator.vue';
 const categories = computed(() => state.categories.map(category => category.id));
 const icons = { clothes: 'clothes', bags: 'bag', shoes: 'shoes', accessories: 'accessories' };
 const categoryImages = computed(() => {
@@ -35,6 +34,7 @@ const categoryImages = computed(() => {
     }
   }
 
+  for (const category of Object.keys(images)) images[category] = images[category].slice(0, 8);
   return images;
 });
 const imageIndexes = reactive({});
@@ -43,6 +43,7 @@ const categoryImage = category => {
   if (images.length) return images[(imageIndexes[category] || 0) % images.length];
   return state.department === 'women' && icons[category] ? `/static/categories/${category}.jpg` : '';
 };
+const categoryImagesFor = category => categoryImages.value[category] || [];
 
 const ROTATION_INTERVAL = 3500;
 const CATEGORY_STAGGER = 700;

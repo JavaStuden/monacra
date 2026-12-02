@@ -38,6 +38,12 @@ if (manifest['app-plus']?.distribute?.ios?.appid !== 'com.itsmonarca.shopping') 
 if (manifest['app-plus']?.distribute?.android?.packagename !== 'com.itsmonarca.shopping') {
   failures.push('Android package name must be com.itsmonarca.shopping');
 }
+if (manifest['app-plus']?.modules?.Camera || manifest['app-plus']?.distribute?.ios?.privacyDescription) {
+  failures.push('Shopping submission must not request unused camera/photo permissions');
+}
+if (manifest['app-plus']?.distribute?.ios?.NSLocalNetworkUsageDescription || manifest['app-plus']?.distribute?.ios?.NSBonjourServices) {
+  failures.push('Public HTTPS store access must not request local-network discovery permissions');
+}
 if (failures.length) {
   console.error('App Store submission audit failed:');
   for (const failure of failures) console.error(`- ${failure}`);

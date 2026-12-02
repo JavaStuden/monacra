@@ -1,6 +1,7 @@
 import { reactive } from 'vue';
 import { api } from './api.js';
 import { normalizeProduct, lineKey, consumePurchasedLines, matchesDepartment } from './core/commerce.js';
+import { refreshNetworkStatus } from './network.js';
 const STORAGE_KEY = 'monarca-uniapp-v1';
 function restore() { try { const s = uni.getStorageSync(STORAGE_KEY); return s && typeof s === 'object' ? s : {}; } catch { return {}; } }
 const saved = restore();
@@ -37,6 +38,7 @@ export function refreshProducts() {
   }).catch(error => { state.catalogError = error.message; throw error; }).finally(() => { state.loading = false; catalogPromise = null; });
   return catalogPromise;
 }
+export { refreshNetworkStatus };
 export function addCart(line) {
   const existing = state.cart.find(item => lineKey(item) === lineKey(line));
   if (existing) { existing.qty += line.qty; existing.selected = true; } else state.cart.push({ ...line, selected: true });

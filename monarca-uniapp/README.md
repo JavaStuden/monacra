@@ -20,6 +20,7 @@ npm run build:app
 - H5 输出：`dist/build/h5/`。
 - iOS/Android 通用 App 资源：`dist/build/app/`。这是待原生打包的 uni-app 资源，**不是已签名 IPA**。
 - H5 开发时 Vite 将 `/api` 代理到 `https://itsmonarca.com`；App 使用 `uni.request` 直接访问正式 HTTPS API。默认没有离线下单或模拟支付回退。
+- App 通过 `uni.getNetworkType` 显示 Wi‑Fi/蜂窝网络状态。首次请求时 iOS 可能显示系统联网许可；选择 Wi‑Fi only 或 Wi‑Fi & Cellular 均可。商品分类图会预载下一张后交叉淡化，避免慢网络时图片突然跳变。
 - `package-lock.json` 固定依赖。DCloud 工具链采用官方 Vue 3 模板的 `3.0.0-5030420261029002` 版本，与 HBuilderX 5.34 的编译器系列对应。
 
 ## HBuilderX 和 iOS 云打包

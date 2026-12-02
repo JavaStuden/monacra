@@ -9,7 +9,7 @@
         <button class="text-button" @click="go('catalog', homeSource !== 'all' ? { source: homeSource } : {})">{{ t('filterSearch') }}<LineIcon name="arrow" :size="15" :mirror="state.language === 'en'" /></button>
       </view>
       <text v-if="state.loading && !state.products.length" class="muted inset">{{ t('loading') }}</text>
-      <view v-if="state.catalogError" class="error">{{ t('network') }}<button @click="refresh">{{ t('retry') }}</button></view>
+      <view v-if="state.catalogError" class="error network-error"><text>{{ t('network') }}</text><text class="network-detail">{{ networkNote }}</text><view class="network-actions"><button class="secondary" @click="refresh">{{ t('retry') }}</button><text class="network-type">{{ networkName }}</text></view></view>
       <view v-else-if="!state.loading && !allDepartmentProducts.length" class="department-empty"><text class="section-title">{{ t('departmentEmpty') }}</text><text>{{ t('departmentEmptyNote') }}</text></view>
       <template v-else-if="allDepartmentProducts.length">
         <view class="home-source-bar">
@@ -68,7 +68,8 @@ import AppShell from '../../components/AppShell.vue';
 import ProductCard from '../../components/ProductCard.vue';
 import LineIcon from '../../components/LineIcon.vue';
 import RoundCategories from '../../components/RoundCategories.vue';
-import { state, go, refreshProducts } from '../../store.js';
+import { state, go, refreshProducts, refreshNetworkStatus } from '../../store.js';
+import { networkState, networkLabel } from '../../network.js';
 import { t, text, formatCount } from '../../i18n.js';
 import { HOME_BATCH_SIZE, filterHomeProducts, productSource } from '../../core/commerce.js';
 
@@ -84,6 +85,8 @@ const visibleProducts = computed(() => filteredProducts.value.slice(0, visibleLi
 const remainingCount = computed(() => Math.max(0, filteredProducts.value.length - visibleProducts.value.length));
 const menCover = computed(() => allDepartmentProducts.value.find(p => p.gender === 'men')?.images[0] || allDepartmentProducts.value[0]?.images[0] || '');
 const selectedCity = computed(() => state.addresses.find(a => a.id === state.selectedAddressId)?.city || text('العراق', 'Iraq'));
+const networkName = computed(() => networkLabel(state.language));
+const networkNote = computed(() => networkState.type === 'wifi' ? t('networkWifiNote') : t('networkMobileNote'));
 
 watch(() => state.department, () => {
   homeSource.value = 'all';
@@ -122,6 +125,6 @@ watch([filteredProducts, visibleLimit], bindSentinelObserver, { immediate: true 
 onReachBottom(loadMore);
 onBeforeUnmount(() => { if (feedObserver) { feedObserver.disconnect(); feedObserver = null; } });
 
-function refresh() { refreshProducts().catch(() => {}); }
+function refresh() { refreshNetworkStatus(); refreshProducts().catch(() => {}); }
 onShow(refresh);
 </script>

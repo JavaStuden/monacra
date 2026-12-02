@@ -493,6 +493,18 @@ textarea {
     flex-shrink: 0
 }
 
+.shell .category-photo-rotator { position: absolute; inset: 0; overflow: hidden; border-radius: 50%; }
+.shell .category-photo-rotator image { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity .9s ease; border: 0!important; box-shadow: none!important; }
+.shell .category-photo-rotator image.active { opacity: 1; }
+.shell .network-error { display: flex; flex-direction: column; gap: 8px; }
+.shell .network-detail { display: block; font-size: 12px; line-height: 1.8; }
+.shell .network-actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.shell .network-type { font-size: 11px; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+    .shell .category-photo-rotator image { transition: none; }
+}
+
 .shell .round-categories image {
     position: absolute;
     top: 0;

@@ -1,4 +1,5 @@
 import { ORIGIN, validOrderId } from './core/commerce.js';
+import { setNetworkState } from './network.js';
 let base = `${ORIGIN}/api/v1`;
 // #ifdef H5
 if (import.meta.env?.DEV) base = '/api/v1';
@@ -9,10 +10,11 @@ export function request(path, method = 'GET', data) {
     header: { 'Content-Type': 'application/json' },
     success: response => {
       const json = response.data;
+      setNetworkState({ connected: true, error: '' });
       if (response.statusCode >= 200 && response.statusCode < 300 && json?.code === 200) resolve(json.data);
       else reject(new Error(json?.message || `HTTP ${response.statusCode}`));
     },
-    fail: () => reject(new Error('NETWORK_UNAVAILABLE'))
+    fail: error => { setNetworkState({ connected: false, error: String(error?.errMsg || 'NETWORK_UNAVAILABLE') }); reject(new Error('NETWORK_UNAVAILABLE')); }
   }));
 }
 const orderPath = id => { if (!validOrderId(id)) throw new Error('Invalid order number'); return encodeURIComponent(id); };

@@ -2,7 +2,7 @@
   <AppShell :key="state.language" :title="t('settings')">
     <text class="section-title">{{ t('language') }}</text><view class="pair"><button class="secondary" @click="change('ar')">العربية</button><button class="secondary" @click="change('en')">English</button></view>
     <view class="notice">{{ t('currencyNote') }}</view><button class="menu-row" @click="go('policy', { type: 'privacy' })">{{ t('privacy') }}</button>
-    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.1</text>
+    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.2</text>
   </AppShell>
 </template>
 <script setup>

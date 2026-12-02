@@ -17,6 +17,8 @@ Monarca is a shopping app for physical clothing, shoes, bags, and accessories de
 
 To review the purchase flow, add a product to the bag, enter an Iraqi delivery address, accept the terms, and tap the card payment button. The app opens Stripe Checkout in the system browser. Do not complete a purchase during review; it is a real physical-goods transaction. If a payment is completed by mistake, contact `Info@monarca.com` with the order reference so the store can handle it.
 
+The app connects to the public Monarca HTTPS service and does not discover or connect to devices on the local Wi-Fi network. If iOS displays its first-use network-access prompt, either “Wi-Fi & Cellular Data” or “Wi-Fi Only” is sufficient. The app does not add a custom network-permission prompt.
+
 The app does not contain a review-only mode, hidden catalog, simulated payment, fabricated order, fixed verification code, automatic customer-support conversation, or photo-search feature that is unavailable to customers.
 
 Support: https://itsmonarca.com/support.html#english
