@@ -1,0 +1,10 @@
+{
+  "deploymentTarget": "15.0",
+  "frameworks": ["AppTrackingTransparency.framework"],
+  "dependencies-pods": [
+    {
+      "name": "FBSDKCoreKit",
+      "version": "18.0.3"
+    }
+  ]
+}

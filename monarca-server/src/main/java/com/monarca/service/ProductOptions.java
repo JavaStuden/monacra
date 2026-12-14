@@ -82,6 +82,51 @@ public final class ProductOptions {
         product.setSizes(String.join(",", selectedSizes));
         product.setUnavailableSize(unavailable);
         product.setMeasure(measure);
+
+        if (fields.isVariantStockProvided()) {
+            Map<String, Integer> submittedStock = fields.getVariantStock();
+            if (submittedStock == null) {
+                product.setVariantStock(null);
+            } else {
+            Map<String, Integer> cleanStock = new LinkedHashMap<>();
+            for (String color : selected) {
+                for (String size : selectedSizes) {
+                    String key = ProductStock.key(color, size);
+                    Integer count = submittedStock.get(key);
+                    if (count == null || count < 0) throw new IllegalArgumentException("INVALID_PRODUCT_VARIANT_STOCK");
+                    cleanStock.put(key, count);
+                }
+            }
+            if (submittedStock.size() != cleanStock.size() || cleanStock.values().stream().mapToLong(Integer::longValue).sum() > Integer.MAX_VALUE) {
+                throw new IllegalArgumentException("INVALID_PRODUCT_VARIANT_STOCK");
+            }
+            if (product.getVariantStock() != null) {
+                for (var entry : product.getVariantStock().entrySet()) {
+                    if (entry.getValue() != null && entry.getValue() > 0 && !cleanStock.containsKey(entry.getKey())) {
+                        throw new IllegalArgumentException("PRODUCT_VARIANT_STOCK_IN_USE");
+                    }
+                }
+            }
+            ProductStock.setVariantStock(product, cleanStock);
+            }
+        } else if (ProductStock.hasVariantStock(product)) {
+            Map<String, Integer> existingStock = product.getVariantStock();
+            Map<String, Integer> retainedStock = new LinkedHashMap<>();
+            for (String color : selected) {
+                for (String size : selectedSizes) {
+                    String key = ProductStock.key(color, size);
+                    Integer count = existingStock.get(key);
+                    if (count == null) throw new IllegalArgumentException("INVALID_PRODUCT_VARIANT_STOCK");
+                    retainedStock.put(key, count);
+                }
+            }
+            for (var entry : existingStock.entrySet()) {
+                if (!retainedStock.containsKey(entry.getKey()) && entry.getValue() != null && entry.getValue() > 0) {
+                    throw new IllegalArgumentException("PRODUCT_VARIANT_STOCK_IN_USE");
+                }
+            }
+            ProductStock.setVariantStock(product, retainedStock);
+        }
     }
     private static boolean label(String value) { return value != null && !value.isBlank() && value.length() <= 40 && value.chars().noneMatch(Character::isISOControl) && !value.matches(".*[<>&\"'].*"); }
 }

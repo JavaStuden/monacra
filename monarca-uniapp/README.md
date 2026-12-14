@@ -38,6 +38,17 @@ npm run build:app
 
 6. 在自己的 iPhone 上通过 TestFlight 验证后，再填写商店截图、App 隐私、审核说明等资料并提交 App Store。
 
+### Meta 安装归因和购买事件
+
+- iOS 原生模块位于 `src/uni_modules/monarca-facebook-events`。UTS 插件通过 CocoaPods 集成 `FBSDKCoreKit 18.0.3`，最低系统版本为 iOS 15。
+- 插件的 `info.plist` 中配置了 Monarca Meta App ID `2721478064974989`。将 Meta App Dashboard → Settings → Advanced 中的 Client Token 保存在 Git 忽略的本地 `src/Info.plist` 的 `FacebookClientToken` 字符串中。Vite 构建时将它写入生成的 iOS 插件 plist，避免将令牌写入源码。缺少本地配置时仍可构建 CI 资源，不能用于 iOS 发布。
+- 通过 HBuilderX 重新云打包后，在签名 IPA 的 `Payload/*.app/Info.plist` 中核对 `FacebookClientToken` 是否与本机配置一致。只检查匹配结果，不打印令牌。热更新 WGT 无法更新原生配置。请勿公开分享含有本机配置的构建目录。
+- App 中的 Meta 事件默认关闭。iPhone 用户在「账户 → 设置 → Meta 广告衡量」开启分享并通过 iOS ATT 授权后，App 才初始化 SDK。手动记录激活和服务器确认支付后的 Purchase 金额与币种，关闭自动记录和 IDFA 收集。订单号仅在本机去重。返回前台和上报前复查权限，撤销后需重新开启分享。
+- 每次打包检查签名 IPA 主应用中的 `NSUserTrackingUsageDescription`、Client Token 和 `FacebookAppID`。在 TestFlight 中验证首次安装、拒绝、允许、系统限制、应用内关闭和系统撤销。核对 App Store Connect 的 App 隐私披露和线上隐私政策后再提审。
+- 可在本目录运行 `python scripts/check-meta-ipa.py "新包路径.ipa"` 检查最终包的配置、原生桥接和设置入口。此检查不验证签名信任链或实际网络行为。
+- `FacebookSKAdNetworkReportEnabled` 已打开，`SKAdNetworkItems` 包含 Meta 的 `v9wttpbfk9.skadnetwork` 和 `n38lu8286q.skadnetwork`。在 Meta Events Manager 检查 Monarca 数据源的 SKAdNetwork 转化配置。安装签名测试包后，在 Test Events 验证应用激活及测试购买事件。
+- `npm run build:app` 只生成 App 资源，不生成签名 IPA。完成 HBuilderX 云打包后，还需在真实 iPhone、TestFlight 和 App Store Connect 验证原生依赖、事件、隐私申报和审核体验。
+
 原有 `.github/workflows/release-ios-appstore.yml` 编译的是 **Capacitor Xcode 工程**，不会编译这里的 uni-app。新增 `build-uniapp.yml` 只验证本工程和提供资源包，不上传 Apple；uni-app 的原生云打包需走 HBuilderX/DCloud 流程。
 
 ## 已迁移的页面和行为

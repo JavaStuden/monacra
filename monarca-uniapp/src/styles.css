@@ -370,16 +370,16 @@ textarea {
 
 .shell .bottom-nav .badge {
     position: absolute;
-    top: -4px;
+    top: 0;
     left: 54%;
-    min-width: 15px;
-    height: 15px;
-    padding: 0 3px;
-    border-radius: 50%;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    border-radius: 999px;
     background: #9c7053;
     color: white;
-    font-size: 9px;
-    line-height: 15px;
+    font-size: 10px;
+    line-height: 16px;
     text-align: center
 }
 
@@ -661,7 +661,18 @@ textarea {
 .shell .product-card {
     position: relative;
     min-width: 0;
-    text-align: center
+    display: flex;
+    flex-direction: column;
+    text-align: start
+}
+
+.shell .product-card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    padding: 8px 3px 0;
+    gap: 5px;
+    min-width: 0
 }
 
 .shell .product-image-wrap {
@@ -699,15 +710,29 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 40px;
-    height: 40px;
+    width: 38px;
+    height: 38px;
     border-radius: 50%;
-    background: #f8f6f2dd;
+    background: #f8f6f2e6;
     z-index: 2
 }
 
 .shell .wish-button.saved {
     background: #e5d4c5
+}
+
+.shell .card-discount-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    z-index: 2;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #8f3b2b;
+    color: #fffaf4;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.5
 }
 
 .shell .fulfillment-tag {
@@ -718,8 +743,8 @@ textarea {
     background: #ecf0e7;
     padding: 3px 7px;
     margin: 7px 0;
-    border-radius: 3px;
-    line-height: 1.6;
+    border-radius: 4px;
+    line-height: 1.55;
     text-align: start
 }
 
@@ -729,11 +754,15 @@ textarea {
 }
 
 .shell .product-card .fulfillment-tag {
-    display: block;
-    margin: 6px 0 0;
-    font-size: 10px;
-    text-align: center;
-    white-space: normal
+    display: inline-block;
+    align-self: flex-start;
+    margin: auto 0 0;
+    font-size: 10.5px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
 }
 
 .shell .fulfillment-tag.international {
@@ -742,12 +771,17 @@ textarea {
 }
 
 .shell .product-name {
-    display: block;
-    font-size: 14.5px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.4;
-    margin: 11px 3px 5px;
-    min-height: 40px;
+    margin: 0;
+    min-height: 39px;
     color: #2b1e15
 }
 
@@ -760,15 +794,23 @@ textarea {
 }
 
 .shell .prices {
-    font-size: 15.2px;
+    font-size: 15.5px;
     font-weight: 700;
+    color: #3b261b;
     display: flex;
-    align-items: center;
-    justify-content: center;
+    align-items: baseline;
+    justify-content: flex-start;
     flex-wrap: wrap;
-    gap: 8px;
-    line-height: 1.7
+    gap: 6px;
+    line-height: 1.45
 }
+
+.shell .card-price {
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #3b261b
+}
+
 
 .shell .old-price {
     font-size: 12px;
@@ -783,11 +825,13 @@ textarea {
     left: 0;
     right: 0;
     inset-inline: 0;
-    background: #fffefae0;
+    background: rgba(48, 34, 24, .78);
+    color: #fffaf4;
     text-align: center;
-    font-size: 12px;
-    line-height: 1.7;
-    padding: 4px
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.6;
+    padding: 4px 6px
 }
 
 .shell .delivery-strip {
@@ -1042,6 +1086,479 @@ textarea {
     border-color: var(--brown)
 }
 
+.shell .catalog-subcategories {
+    width: 100%;
+    white-space: nowrap;
+    margin: 4px 0 12px
+}
+
+.shell .catalog-subcategory-chips {
+    flex-wrap: nowrap;
+    width: max-content;
+    min-width: 100%;
+    margin: 0
+}
+
+.shell .catalog-subcategory-chips .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    border-radius: 999px;
+    padding: 6px 13px;
+    min-height: 38px
+}
+
+.shell .chip-count {
+    font-size: 11px;
+    opacity: .72
+}
+
+.shell .catalog-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin: 6px 0 12px
+}
+
+.shell .catalog-toolbar-scroll {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap
+}
+
+.shell .catalog-toolbar-pills {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px
+}
+
+.shell .toolbar-pill {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 999px;
+    border: 1px solid #dfd4c6;
+    background: #fffefa;
+    color: #5b4a3c;
+    font-size: 12.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0
+}
+
+.shell .toolbar-pill.active {
+    background: var(--brown);
+    border-color: var(--brown);
+    color: #fffaf4
+}
+
+.shell .filter-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 13px;
+    border-radius: 999px;
+    border: 1px solid #cbb9a3;
+    background: #f4ede3;
+    color: var(--brown);
+    font-size: 13px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0
+}
+
+.shell .filter-trigger.active {
+    background: var(--brown);
+    border-color: var(--brown);
+    color: #fffaf4
+}
+
+.shell .filter-trigger.active .line-icon {
+    filter: brightness(0) invert(1)
+}
+
+.shell .filter-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #fffaf4;
+    color: var(--brown);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1
+}
+
+.shell .catalog-active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 14px
+}
+
+.shell .active-filter-tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: #efe7dc;
+    border: 1px solid #d7c7b3;
+    color: #463225;
+    font-size: 12px;
+    font-weight: 700
+}
+
+.shell .active-filter-clear {
+    min-height: 34px;
+    padding: 4px 10px;
+    color: #98685a;
+    font-size: 12px;
+    font-weight: 700
+}
+
+.shell .filter-sheet-mask {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    inset: 0;
+    z-index: 950;
+    background: rgba(30, 22, 16, .48);
+    display: flex;
+    align-items: flex-end;
+    justify-content: center
+}
+
+.shell .filter-sheet {
+    width: 100%;
+    max-width: 760px;
+    height: 82vh;
+    max-height: calc(100vh - constant(safe-area-inset-top) - 24px);
+    max-height: calc(100vh - env(safe-area-inset-top) - 24px);
+    background: #fffefa;
+    border-radius: 22px 22px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 -10px 32px rgba(32, 22, 14, .18)
+}
+
+.shell .filter-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 15px 18px;
+    border-bottom: 1px solid var(--line);
+    flex-shrink: 0
+}
+
+.shell .filter-sheet-title {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--brown)
+}
+
+.shell .filter-sheet-close {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #f2ebe1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0
+}
+
+.shell .filter-sheet-body {
+    flex: 1;
+    height: 0;
+    min-height: 0;
+    overscroll-behavior-y: contain
+}
+
+.shell .filter-sheet-content {
+    padding: 16px 18px 20px;
+    display: flex;
+    flex-direction: column;
+    gap: 18px
+}
+
+.shell .filter-group-title {
+    display: block;
+    font-size: 14px;
+    font-weight: 700;
+    color: #3a2a20;
+    margin-bottom: 10px
+}
+
+.shell .filter-chip-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px
+}
+
+.shell .filter-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 6px 13px;
+    border-radius: 11px;
+    border: 1px solid #dfd4c6;
+    background: #faf6ef;
+    color: #463529;
+    font-size: 13px;
+    font-weight: 700
+}
+
+.shell .filter-chip.selected {
+    background: var(--brown);
+    border-color: var(--brown);
+    color: #fffaf4
+}
+
+.shell .filter-color-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1px solid rgba(48, 34, 24, .22);
+    flex-shrink: 0
+}
+
+.shell .filter-chip.selected .filter-color-dot {
+    border-color: rgba(255, 250, 244, .8)
+}
+
+.shell .filter-price-row {
+    display: flex;
+    align-items: center;
+    gap: 10px
+}
+
+.shell .filter-price-row input,
+.shell .filter-price-row uni-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 9px 10px;
+    border-radius: 12px;
+    border: 1px solid #d9ccbc;
+    background: #fffefa;
+    font-size: 13.5px;
+    direction: ltr;
+    text-align: center
+}
+
+@media(max-width:380px) {
+    .shell .filter-sheet-head,
+    .shell .filter-sheet-content,
+    .shell .filter-sheet-footer {
+        padding-inline: 14px
+    }
+
+    .shell .filter-price-row {
+        gap: 7px
+    }
+
+    .shell .filter-price-row input,
+    .shell .filter-price-row uni-input {
+        padding: 8px 8px;
+        font-size: 13px
+    }
+
+    .shell .toolbar-pill,
+    .shell .filter-trigger {
+        padding: 6px 10px;
+        font-size: 12px
+    }
+}
+
+.shell .filter-price-sep {
+    color: var(--muted);
+    font-weight: 700
+}
+
+.shell .filter-quick-prices {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px
+}
+
+.shell .filter-toggle-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #f5efe6;
+    border: 1px solid #e2d6c6
+}
+
+.shell .filter-toggle-row text {
+    font-size: 14px;
+    font-weight: 700;
+    color: #3a2a20
+}
+
+.shell .filter-toggle-pill {
+    width: 48px;
+    height: 28px;
+    border-radius: 999px;
+    background: #cfc2b2;
+    padding: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    transition: background .18s ease
+}
+
+.shell .filter-toggle-pill.on {
+    background: var(--brown);
+    justify-content: flex-end
+}
+
+.shell .filter-toggle-knob {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: #fffefa;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .2)
+}
+
+.shell .filter-sheet-footer {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px calc(14px + constant(safe-area-inset-bottom));
+    padding: 12px 18px calc(14px + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: #fffefa;
+    flex-shrink: 0
+}
+
+.shell .filter-sheet-footer .secondary,
+.shell .filter-sheet-footer .primary {
+    margin: 0;
+    min-height: 46px;
+    border-radius: 999px
+}
+
+.shell .filter-sheet-footer .secondary {
+    flex: 0 0 36%
+}
+
+.shell .filter-sheet-footer .primary {
+    flex: 1
+}
+
+.shell .catalog-filter-error {
+    display: block;
+    color: #a0382f;
+    font-size: 12.5px;
+    margin-top: 6px
+}
+
+.shell .search-suggestions {
+    margin: 12px 0 18px;
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    background: #fffefa;
+    overflow: hidden
+}
+
+.shell .search-suggest-head {
+    display: block;
+    padding: 9px 14px;
+    font-size: 12px;
+    color: var(--muted);
+    background: #f5efe6;
+    border-bottom: 1px solid var(--line)
+}
+
+.shell .search-suggest-item {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+    text-align: start
+}
+
+.shell .search-suggest-item:last-child {
+    border-bottom: 0
+}
+
+.shell .search-suggest-item image {
+    width: 46px;
+    height: 54px;
+    border-radius: 8px;
+    background: #eee7dd;
+    flex-shrink: 0
+}
+
+.shell .search-suggest-body {
+    flex: 1;
+    min-width: 0
+}
+
+.shell .search-suggest-name {
+    display: block;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: #2f2017;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis
+}
+
+.shell .search-suggest-price {
+    display: block;
+    font-size: 12.5px;
+    color: var(--accent);
+    font-weight: 700;
+    margin-top: 2px
+}
+
+.shell .search-section-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin: 18px 0 8px
+}
+
+.shell .search-section-head .section-title {
+    font-size: 16px;
+    margin: 0
+}
+
+.shell .subcategories .subcategory-count {
+    display: block;
+    font-size: 11.5px;
+    color: var(--muted);
+    margin-top: 2px
+}
+
 .shell .menu-wordmark {
     display: block;
     width: 190px;
@@ -1103,62 +1620,132 @@ textarea {
     height: 44px
 }
 
-.shell .photo-count {
+.shell .stage-image-error {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    background: #ece4d8
+}
+
+.shell .stage-error-text {
+    font-size: 13.5px;
+    line-height: 1.7;
+    color: #5d4a3a;
+    max-width: 260px
+}
+
+.shell .stage-retry-btn {
+    width: auto;
+    min-width: 120px;
+    min-height: 40px;
+    padding: 8px 18px;
+    margin: 0;
+    border-radius: 999px
+}
+
+.shell .stage-bottom-pills {
     position: absolute;
-    bottom: 15px;
-    left: 15px;
-    font-size: 11px;
-    color: #715c48;
-    background: #faf7efcc;
+    bottom: 13px;
+    left: 13px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    direction: ltr
+}
+
+.shell .stage-bottom-pills.has-video {
+    max-width: calc(100% - 108px);
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.shell .stage-video-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 30px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(31, 22, 16, .88);
+    color: #fffaf4
+}
+
+.shell .stage-video-play {
+    width: 0;
+    height: 0;
+    border-style: solid;
+    border-width: 4.5px 0 4.5px 7px;
+    border-color: transparent transparent transparent #fffaf4
+}
+
+.shell .photo-count {
+    font-size: 11.5px;
+    font-weight: 700;
+    color: #4f3930;
+    background: rgba(250, 247, 239, .9);
     padding: 5px 10px;
-    border-radius: 20px
+    border-radius: 999px
 }
 
 .shell .zoom-hint {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     gap: 5px;
-    position: absolute;
-    bottom: 14px;
-    right: 15px;
-    font-size: 11px;
-    padding: 5px 8px;
-    background: #faf7efcc;
-    color: #705944
+    min-height: 30px;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(250, 247, 239, .9);
+    color: #4f3930
+}
+
+.shell .product-thumbnails-scroll {
+    width: 100%;
+    white-space: nowrap
 }
 
 .shell .product-thumbnails {
-    display: flex;
+    display: inline-flex;
     align-items: center;
-    gap: 10px;
-    padding: 12px 18px 5px;
-    min-height: 90px
+    gap: 8px;
+    padding: 10px 16px 4px;
+    min-width: 100%
 }
 
 .shell .product-thumbnails button {
-    width: 64px;
     padding: 3px;
-    border: 1px solid transparent;
+    border: 1.5px solid transparent;
     flex-shrink: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    font-size: 10px;
-    line-height: 1.5;
-    gap: 5px;
-    border-radius: 12px
+    font-size: 10.5px;
+    line-height: 1.4;
+    gap: 4px;
+    border-radius: 10px
 }
 
 .shell .product-thumbnails button.selected {
-    border-color: #8c7058;
+    border-color: #4f3930;
     background: #f3ede2
 }
 
 .shell .thumbnail-image {
-    width: 48px;
-    height: 43px;
+    width: 50px;
+    height: 50px;
     overflow: hidden;
-    border-radius: 7px
+    border-radius: 7px;
+    background: #ece5da
 }
 
 .shell .thumbnail-image image {
@@ -1166,73 +1753,141 @@ textarea {
     height: 100%
 }
 
-.shell .product-thumbnails>.muted {
-    font-size: 11px;
-    line-height: 1.8;
-    max-width: 150px
+.shell .video-thumb-btn .video-thumb-media {
+    position: relative;
+    background: #1c1714
+}
+
+.shell .video-thumb-scrim {
+    position: absolute;
+    inset: 0;
+    background: rgba(18, 15, 13, .42);
+    display: flex;
+    align-items: center;
+    justify-content: center
+}
+
+.shell .video-thumb-play {
+    width: 0;
+    height: 0;
+    margin-left: 2px;
+    border-style: solid;
+    border-width: 6px 0 6px 10px;
+    border-color: transparent transparent transparent #fffaf4
 }
 
 .shell .product-content {
-    padding: 19px 19px 0
+    padding: 14px 18px 0
 }
 
-.shell .product-kicker {
+.shell .product-summary {
     display: flex;
-    justify-content: space-between;
+    flex-direction: column;
+    gap: 6px
+}
+
+.shell .product-price-band {
+    display: flex;
     align-items: center;
-    gap: 10px
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap
 }
 
-.shell .product-kicker .eyebrow {
-    font: 9px/1.6 Georgia, serif;
-    direction: ltr;
-    max-width: 70%;
-    margin: 0
+.shell .product-price-main {
+    display: flex;
+    align-items: baseline;
+    gap: 9px;
+    flex-wrap: wrap
 }
 
-.shell .mini-tag {
-    font-size: 10px;
-    line-height: 1.7;
-    padding: 4px 7px;
-    background: #e7ddcd;
-    color: #8a694f;
-    white-space: nowrap
+.shell .detail-price {
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1.25;
+    color: #3b261b
+}
+
+.shell .discount-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: #f4e2db;
+    color: #9b3d2b;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5
+}
+
+.shell .stock-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.5
+}
+
+.shell .stock-pill.low {
+    background: #f6ead7;
+    color: #8f5b22
+}
+
+.shell .stock-pill.out {
+    background: #f5e5e2;
+    color: #8c3d2d
 }
 
 .shell .detail-title {
     display: block;
-    font-size: 23px;
+    font-size: 20px;
     font-weight: 700;
     line-height: 1.4;
-    margin: 8px 0 4px
+    color: #2b1e15;
+    margin: 2px 0 0
 }
 
-.shell .product-description {
-    display: block;
-    font-size: 14px;
-    line-height: 1.8;
-    color: #8e7968;
-    margin-top: 10px
+.shell .iqd-product-reference {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-top: -2px;
+    color: #75685c;
+    font-size: 12px;
+    line-height: 1.45
 }
 
-.shell .product-price-row {
+.shell .iqd-product-reference .ltr {
+    font-weight: 700;
+    color: #58483a
+}
+
+
+.shell .product-meta-row {
     display: flex;
     align-items: center;
-    gap: 12px;
-    min-height: 34px;
-    margin: 15px 0 20px
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px
 }
 
-.shell .detail-price {
-    font-size: 21px;
-    font-weight: 700;
-    color: #4f3930
+.shell .product-meta-row .fulfillment-tag {
+    margin: 0
+}
+
+.shell .product-material-inline {
+    font-size: 13px;
+    line-height: 1.6;
+    color: #7d6a5a
 }
 
 .shell .product-rule {
     height: 1px;
     background: var(--line);
-    margin: 24px 0
+    margin: 16px 0
 }
 
 .shell .option-title {
@@ -1240,9 +1895,17 @@ textarea {
     align-items: center;
     justify-content: space-between;
     gap: 10px;
-    font-size: 15px;
+    font-size: 14.5px;
     font-weight: 700;
-    margin: 20px 0 12px
+    margin: 14px 0 10px
+}
+
+.shell .option-title-main {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    flex-wrap: wrap
 }
 
 .shell .product-content>.option-title:first-child {
@@ -1255,62 +1918,103 @@ textarea {
 
 .shell .product-colors {
     display: flex;
-    gap: 13px;
+    gap: 8px;
     flex-wrap: wrap;
-    margin-bottom: 22px
+    margin-bottom: 10px
 }
 
-.shell .product-colors+.product-rule,
-.shell .product-colors+.body-copy+.product-rule {
-    margin-top: 6px
-}
-
-.shell .product-colors button {
-    display: flex;
-    flex-direction: column;
+.shell .product-colors button.color-option-pill {
+    display: inline-flex;
+    flex-direction: row;
     align-items: center;
-    gap: 6px;
-    font-size: 12px
+    gap: 8px;
+    min-height: 44px;
+    padding: 5px 12px 5px 7px;
+    border-radius: 12px;
+    border: 1px solid #dfd3c5;
+    background: #fffefa;
+    font-size: 13px;
+    font-weight: 700;
+    color: #3a2a20
+}
+
+.shell.rtl .product-colors button.color-option-pill {
+    padding: 5px 7px 5px 12px
+}
+
+.shell .product-colors button.color-option-pill.selected {
+    border-color: #4f3930;
+    background: #f2ebe1;
+    box-shadow: 0 0 0 1px #4f3930
+}
+
+.shell .product-colors button.color-option-pill.soldout {
+    opacity: .48;
+    text-decoration: line-through
+}
+
+.shell .color-option-thumb {
+    width: 30px;
+    height: 30px;
+    border-radius: 7px;
+    background: #ece5da;
+    flex-shrink: 0
+}
+
+.shell .color-option-label {
+    white-space: nowrap
 }
 
 .shell .color-swatch {
-    width: 28px;
-    height: 28px;
+    width: 24px;
+    height: 24px;
     border-radius: 50%;
-    border: 3px solid #f8f6f2;
+    border: 2px solid #f8f6f2;
     box-shadow: 0 0 0 1px #d6c9b9;
-    margin: 3px
+    margin: 2px;
+    flex-shrink: 0
 }
 
 .shell .product-colors button.selected .color-swatch {
-    box-shadow: 0 0 0 1.5px #75563d
+    box-shadow: 0 0 0 1.5px #4f3930
+}
+
+.shell .variant-note {
+    display: block;
+    font-size: 12px;
+    line-height: 1.6;
+    margin: 0 0 10px
 }
 
 .shell .product-sizes {
     display: flex;
     flex-wrap: wrap;
     gap: 8px;
-    margin-bottom: 20px
+    margin-bottom: 10px
 }
 
 .shell .product-sizes button {
-    min-width: 46px;
+    min-width: 50px;
     min-height: 44px;
     border: 1px solid #d8cbbb;
     border-radius: 12px;
     padding: 8px 14px;
     text-align: center;
-    font-size: 14px
+    font-size: 14px;
+    font-weight: 700;
+    background: #fffefa
 }
 
 .shell .product-sizes button.selected {
-    background: #513c2e;
+    background: #4f3930;
     color: #fffaf2;
-    border-color: #513c2e
+    border-color: #4f3930
 }
 
 .shell .product-sizes button[disabled] {
-    text-decoration: line-through
+    text-decoration: line-through;
+    background: #f2ede6;
+    color: #9b8e80
 }
 
 .shell .quantity-row {
@@ -1318,7 +2022,52 @@ textarea {
     align-items: center;
     justify-content: space-between;
     gap: 12px;
-    margin: 20px 0
+    margin: 16px 0 18px;
+    padding: 12px 14px;
+    border-radius: 14px;
+    background: #f5efe6;
+    border: 1px solid #e5dacb
+}
+
+.shell .quantity-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0
+}
+
+.shell .quantity-label {
+    font-size: 14.5px;
+    font-weight: 700;
+    color: #302218
+}
+
+.shell .stock-status,
+.shell .stock-status-inline {
+    font-size: 12.5px;
+    line-height: 1.5
+}
+
+.shell .stock-status-inline {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap
+}
+
+.shell .stock-status.hint,
+.shell .stock-status-inline.ok {
+    color: var(--muted)
+}
+
+.shell .stock-status-inline.low {
+    color: #93591f;
+    font-weight: 700
+}
+
+.shell .stock-status.out {
+    color: #8c3d2d;
+    font-weight: 700
 }
 
 .shell .stepper {
@@ -1598,31 +2347,39 @@ textarea {
 }
 
 .shell .line-select {
-    width: 20px;
+    width: 24px;
     flex-shrink: 0;
     padding-top: 2px
 }
 
 .shell.cart-screen .line-item {
-    padding-block: 20px 18px
+    padding-block: 16px 14px
+}
+
+.shell.cart-screen .line-item.line-unselected {
+    opacity: .68
 }
 
 .shell.cart-screen .page-body {
-    padding-bottom: 115px
+    padding-bottom: 128px
 }
 
 .shell .line-secondary-actions {
     display: flex;
     align-items: center;
-    gap: 14px
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 10px;
+    min-width: 0
 }
 
 .shell .cart-checkout-bar {
     position: fixed;
+    bottom: calc(80px + constant(safe-area-inset-bottom));
     bottom: calc(80px + env(safe-area-inset-bottom));
     left: 50%;
     transform: translateX(-50%);
-    padding: 12px 18px 14px;
+    padding: 10px 16px 12px;
     width: 100%;
     max-width: 760px;
     background: rgba(248, 246, 242, .96);
@@ -1633,22 +2390,33 @@ textarea {
 }
 
 .shell .cart-checkout-bar .primary {
-    margin: 0
+    margin: 0;
+    min-height: 48px;
+    border-radius: 999px
+}
+
+.shell .cart-checkout-btn {
+    flex-wrap: wrap;
+    gap: 6px
+}
+
+.shell .cart-checkout-sep {
+    opacity: .65
 }
 
 .shell .line-item {
     display: flex;
     flex-wrap: wrap;
     align-items: flex-start;
-    gap: 11px;
-    padding: 19px 0;
+    gap: 10px;
+    padding: 16px 0;
     border-bottom: 1px solid var(--line);
     position: relative
 }
 
 .shell .line-image {
-    width: 87px;
-    height: 85px;
+    width: 78px;
+    height: 96px;
     flex-shrink: 0;
     display: block;
     border-radius: 12px;
@@ -1657,35 +2425,103 @@ textarea {
 
 .shell .line-body {
     flex: 1;
-    min-width: 0
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 4px
 }
 
 .shell .line-name {
-    display: block;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    overflow-wrap: anywhere;
     font-size: 14px;
     font-weight: 700;
-    line-height: 1.8
+    line-height: 1.45;
+    color: #2b1e15
 }
 
-.shell .line-body>.muted {
-    font-size: 12px;
-    margin: 4px 0
+.shell .line-variant-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 5px;
+    font-size: 12.5px;
+    color: var(--muted)
+}
+
+.shell .line-color-dot {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    border: 1px solid rgba(48, 34, 24, .2);
+    flex-shrink: 0
+}
+
+.shell .line-variant-sep {
+    opacity: .6
+}
+
+.shell .line-price-row {
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 2px
 }
 
 .shell .line-price {
-    display: block;
-    font-size: 15.2px;
+    display: inline-block;
+    font-size: 15.5px;
     font-weight: 700;
-    margin-top: 7px
+    color: #3b261b;
+    margin: 0
+}
+
+.shell .line-unit-price {
+    font-size: 11.5px;
+    color: var(--muted)
+}
+
+.shell .line-meta-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 2px
+}
+
+.shell .line-meta-row .fulfillment-tag {
+    margin: 0;
+    font-size: 10.5px;
+    padding: 2px 7px
+}
+
+.shell .line-stock-note {
+    font-size: 11.5px;
+    color: var(--muted)
+}
+
+.shell .line-stock-note.low {
+    color: #93591f;
+    font-weight: 700
+}
+
+.shell .line-stock-note.out {
+    color: #8c3d2d;
+    font-weight: 700
 }
 
 .shell .line-remove {
-    width: 25px;
-    min-height: 32px;
+    width: 34px;
+    min-height: 36px;
     display: flex;
     align-items: center;
     justify-content: center;
-    opacity: .7
+    opacity: .78
 }
 
 .shell .line-controls {
@@ -1693,8 +2529,51 @@ textarea {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     gap: 10px;
-    margin-top: 3px
+    margin-top: 4px
+}
+
+.shell .line-controls .stepper {
+    min-width: 112px
+}
+
+.shell .line-controls .stepper button {
+    width: 38px;
+    min-height: 38px
+}
+
+@media(max-width:380px) {
+    .shell .product-grid {
+        gap: 18px 8px
+    }
+
+    .shell .home-products .product-grid,
+    .shell .related-products .product-grid {
+        padding-inline: 10px
+    }
+
+    .shell .product-name {
+        font-size: 13.5px;
+        min-height: 37px
+    }
+
+    .shell .card-price {
+        font-size: 14.5px
+    }
+
+    .shell .line-image {
+        width: 70px;
+        height: 86px
+    }
+
+    .shell .line-secondary-actions {
+        gap: 8px
+    }
+
+    .shell .cart-checkout-bar {
+        padding-inline: 12px
+    }
 }
 
 .shell .totals {
@@ -1721,6 +2600,32 @@ textarea {
     font-size: 20px;
     font-weight: 700
 }
+
+.shell .iqd-total-reference {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 5px;
+    color: #76695d;
+    font-size: 12px
+}
+
+.shell .iqd-total-reference .ltr {
+    font-weight: 700;
+    color: #58483a;
+    white-space: nowrap
+}
+
+.shell .iqd-rate-note {
+    display: block;
+    margin-top: 7px;
+    color: #67584b;
+    font-size: 12px;
+    line-height: 1.55
+}
+
 
 .shell .assurances {
     display: flex;
@@ -2670,14 +3575,14 @@ textarea {
     margin-inline: auto
 }
 
-@media(max-width:365px) {
+@media(max-width:400px) {
     .shell .home-source-bar {
         margin-inline: 10px;
         padding: 4px
     }
 
     .shell .home-source-tabs {
-        gap: 3px
+        gap: 4px
     }
 
     .shell .home-source-tabs button,

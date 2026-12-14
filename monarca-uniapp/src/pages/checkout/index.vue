@@ -12,7 +12,7 @@
       <view class="checkout-section"><text class="section-title">{{ t('orderSummary') }} · {{ lines.reduce((n, l) => n + l.qty, 0) }}</text><view v-for="line in lines" :key="lineKey(line)" class="checkout-mini-line"><image :src="product(line)?.images[0] || '/static/product-placeholder.png'" mode="aspectFill" /><view><text class="line-name">{{ product(line) ? productName(product(line)) : line.productId }}</text><text class="muted">{{ colorName(line.color, product(line)) }} · {{ sizeName(line.size, state.language === 'en') }} · {{ line.qty }}</text><text class="line-price">{{ money((product(line)?.price || 0) * line.qty) }}</text></view></view>
       <view class="row"><input v-model="coupon" :disabled="busy" :placeholder="t('coupon')" :aria-label="t('coupon')" maxlength="30" /><button class="chip" :disabled="busy || quoteLoading" @click="updateQuote">{{ t('apply') }}</button></view>
       <text v-if="quote?.appliedCoupon" class="muted">{{ quote.appliedCoupon }}</text>
-      <text v-if="quoteLoading" class="muted">{{ t('loading') }}</text><text v-if="error" class="error">{{ error }}</text><OrderTotals :quote="quote" :currency="currency" />
+      <text v-if="quoteLoading" class="muted">{{ t('loading') }}</text><text v-if="error" class="error">{{ error }}</text><OrderTotals show-card-estimate :quote="quote" :currency="currency" />
       <text class="section-title">{{ t('currency') }}</text>
       <radio-group @change="currency = $event.detail.value">
         <label v-for="c in ['USD', 'AED']" :key="c" class="radio-option"><radio :value="c" :checked="currency === c" :disabled="busy" color="#6f5133" /><text class="ltr">{{ money(c === 'AED' ? aedAmount(quote?.total || 0) : quote?.total || 0, c) }}</text></label>

@@ -299,6 +299,10 @@
             gap: 6px;
             cursor: pointer;
         }
+        .variant-stock-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin-top:12px; }
+        .variant-stock-row { display:grid; grid-template-columns:minmax(0,1fr) 72px; align-items:center; gap:8px; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px; font-size:12px; }
+        .variant-stock-row input { width:72px; padding:7px; border:1px solid var(--line); border-radius:5px; }
+        .checkbox-line { display:flex; align-items:center; gap:8px; }
         .product-color-swatch {
             width: 16px;
             height: 16px;
@@ -543,10 +547,10 @@
         .category-create-box { border-top: 1px solid #e8e1d8; padding-top: 16px; margin-top: 18px; }
         .category-create-box h4 { margin: 0 0 12px; font-weight: 500; }
         @media (max-width: 700px) { .category-config-row .category-row-fields { grid-template-columns: 1fr; gap: 0; } }
+        body.admin-locked { visibility: hidden; }
     </style>
 </head>
-<body>
-
+<body class="admin-locked">
     <!-- Sidebar Navigation -->
     <aside class="sidebar">
         <div class="sidebar-brand">
@@ -565,6 +569,9 @@
             </li>
             <li class="nav-item" onclick="switchTab('products')">
                 <i class="fa-solid fa-shirt"></i> <span data-i18n="nav_products">Products</span>
+            </li>
+            <li class="nav-item" onclick="switchTab('coupons')">
+                <i class="fa-solid fa-ticket"></i> <span data-i18n="nav_coupons">Coupons</span>
             </li>
             <li class="nav-item" onclick="switchTab('returns')">
                 <i class="fa-solid fa-rotate-left"></i> <span data-i18n="nav_returns">Returns</span>
@@ -593,9 +600,9 @@
                 <a href="/swagger-ui/index.html" target="_blank" class="badge-link">
                     <i class="fa-solid fa-code"></i> <span data-i18n="swagger">Swagger API Docs</span>
                 </a>
-                <a href="/h2-console" target="_blank" class="badge-link">
-                    <i class="fa-solid fa-database"></i> <span data-i18n="h2">H2 Database Console</span>
-                </a>
+                <button type="button" class="btn btn-secondary btn-sm" onclick="adminLogout()">
+                    <i class="fa-solid fa-right-from-bracket"></i> <span id="admin-logout-label">Sign out</span>
+                </button>
                 <button class="btn btn-secondary btn-sm" onclick="refreshCurrentTab()">
                     <i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="refresh">Refresh Data</span>
                 </button>
@@ -764,7 +771,30 @@
                 </div>
             </div>
 
-            <!-- Tab 4: Returns -->
+            <!-- Tab 4: Coupons -->
+            <div id="tab-coupons" class="tab-pane" style="display:none;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fa-solid fa-ticket"></i> <span data-i18n="title_coupons">Coupon Management</span></div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-row"><label for="coupon-code" data-i18n="coupon_code">Code</label><input id="coupon-code" class="form-control" maxlength="50" dir="ltr" placeholder="M10"></div>
+                        <div class="form-row"><label for="coupon-title" data-i18n="coupon_title">Title</label><input id="coupon-title" class="form-control" maxlength="100" dir="auto"></div>
+                        <div class="form-row"><label for="coupon-percent" data-i18n="coupon_percent">Discount percent</label><input id="coupon-percent" class="form-control" type="number" min="1" max="90" step="1" dir="ltr"></div>
+                        <div class="form-row"><label for="coupon-min-spend" data-i18n="coupon_min_spend">Minimum spend (USD)</label><input id="coupon-min-spend" class="form-control" type="number" min="0" step="0.01" dir="ltr"></div>
+                        <div class="form-row" style="grid-column:1/-1"><label for="coupon-description" data-i18n="coupon_description">Description</label><input id="coupon-description" class="form-control" maxlength="200" dir="auto"></div>
+                        <div class="form-row"><label for="coupon-expires" data-i18n="coupon_expires">Expires at (optional)</label><input id="coupon-expires" class="form-control" type="datetime-local" dir="ltr"></div>
+                    </div>
+                    <p id="coupon-error" role="alert" style="color:#a0382f"></p>
+                    <button id="coupon-save" class="btn btn-primary" type="button" onclick="saveCoupon()"><i class="fa-solid fa-floppy-disk"></i> <span data-i18n="coupon_save">Create coupon</span></button>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><div class="panel-title"><i class="fa-solid fa-list"></i> <span data-i18n="coupon_list">Existing coupons</span></div></div>
+                    <div class="table-responsive"><table class="data-table"><thead><tr><th data-i18n="coupon_code">Code</th><th data-i18n="coupon_title">Title</th><th data-i18n="coupon_percent">Discount</th><th data-i18n="coupon_min_spend">Minimum spend</th><th data-i18n="coupon_status">Status</th><th data-i18n="th_actions">Actions</th></tr></thead><tbody id="coupons-table-body"></tbody></table></div>
+                </div>
+            </div>
+
+            <!-- Tab 5: Returns -->
             <div id="tab-returns" class="tab-pane" style="display:none;">
                 <div class="panel">
                     <div class="panel-header">
@@ -792,7 +822,7 @@
                 </div>
             </div>
 
-            <!-- Tab 5: Settings -->
+            <!-- Tab 6: Settings -->
             <div id="tab-settings" class="tab-pane" style="display:none;">
                 <div class="panel">
                     <div class="panel-header">
@@ -830,7 +860,6 @@
                         <div class="form-row"><label for="category-new-sizes" data-i18n="category_sizes">Default sizes, separated by commas</label><input id="category-new-sizes" class="form-control" maxlength="512" dir="auto" placeholder="One size"></div>
                         <button class="btn btn-secondary" type="button" onclick="addCategoryDraft()"><i class="fa-solid fa-plus"></i> <span data-i18n="category_add">Add category</span></button>
                     </div>
-                    <div class="form-row"><label for="size-template-token" data-i18n="lbl_prod_token">Product management token</label><input id="size-template-token" class="form-control" type="password" autocomplete="off" dir="ltr"></div>
                     <p id="size-template-error" role="alert" style="color:#a0382f"></p>
                     <button id="size-template-save" class="btn btn-primary" type="button" onclick="saveCategories()"><i class="fa-solid fa-floppy-disk"></i> <span data-i18n="category_save">Save category settings</span></button>
                 </div>
@@ -865,6 +894,12 @@
                             <option value="bags">Bags</option>
                             <option value="accessories">Accessories</option>
                         </select>
+                    </div>
+                    <div class="form-row">
+                        <label for="prod-subcat" data-i18n="lbl_prod_subcat">Sub-category</label>
+                        <input id="prod-subcat" class="form-control" list="prod-subcat-list" maxlength="50" dir="ltr" placeholder="t-shirts">
+                        <datalist id="prod-subcat-list"></datalist>
+                        <small data-i18n="hint_prod_subcat">Choose a suggestion or type a new short ID such as t-shirts. Saving the product makes that sub-category available to customers.</small>
                     </div>
                     <div class="form-row">
                         <label for="prod-source" data-i18n="lbl_prod_source">Stock location *</label>
@@ -915,6 +950,12 @@
                         <button type="button" class="btn btn-secondary btn-sm" data-sizes="مقاس موحّد" data-i18n="prod_one_size">One size</button>
                     </div>
                 </div>
+                <div class="form-row">
+                    <label class="checkbox-line"><input id="prod-variant-enabled" type="checkbox"><span data-i18n="prod_variant_enabled">Manage stock separately by colour and size</span></label>
+                    <small data-i18n="prod_variant_hint">When enabled, enter the quantity for every colour and size combination. Existing total stock remains available until this is enabled.</small>
+                    <div id="prod-variant-stock" class="variant-stock-grid" hidden></div>
+                    <p id="prod-variant-error" role="alert" style="color:#a0382f"></p>
+                </div>
                 <div class="form-row"><label for="prod-unavailable-size" data-i18n="prod_size_unavailable">Temporarily unavailable size (optional)</label><select id="prod-unavailable-size" class="form-control"></select></div>
                 <div class="form-row">
                     <label data-i18n="prod_chart_title">Size chart for this model (optional)</label>
@@ -944,6 +985,40 @@
                         <input id="prod-badge" class="form-control" maxlength="50" placeholder="Best Seller / الأكثر طلباً">
                     </div>
                 </div>
+                <details class="form-row">
+                    <summary data-i18n="supplier_section">Private supplier details (admin only)</summary>
+                    <small data-i18n="supplier_hint">These sourcing details are private and are not included in customer product APIs.</small>
+                    <div class="grid-2" style="margin-top:12px">
+                        <div class="form-row">
+                            <label for="prod-supplier-platform" data-i18n="supplier_platform">Supplier platform</label>
+                            <select id="prod-supplier-platform" class="form-control">
+                                <option value="" data-i18n="supplier_none">Not set</option>
+                                <option value="1688">1688</option>
+                                <option value="taobao">Taobao</option>
+                                <option value="pinduoduo">Pinduoduo</option>
+                                <option value="other" data-i18n="supplier_other">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-row">
+                            <label for="prod-supplier-name" data-i18n="supplier_name">Supplier / shop name</label>
+                            <input id="prod-supplier-name" class="form-control" maxlength="200" dir="auto">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <label for="prod-supplier-url" data-i18n="supplier_url">Supplier link</label>
+                        <input id="prod-supplier-url" class="form-control" type="url" maxlength="2048" placeholder="https://..." dir="ltr">
+                    </div>
+                    <div class="grid-2">
+                        <div class="form-row">
+                            <label for="prod-supplier-price-cny" data-i18n="supplier_price_cny">Supplier price (CNY)</label>
+                            <input id="prod-supplier-price-cny" class="form-control" type="number" min="0" step="0.01" dir="ltr">
+                        </div>
+                        <div class="form-row">
+                            <label for="prod-supplier-notes" data-i18n="supplier_notes">Supplier notes / color and size codes</label>
+                            <textarea id="prod-supplier-notes" class="form-control" maxlength="2000" rows="3" dir="auto"></textarea>
+                        </div>
+                    </div>
+                </details>
                 <div class="form-row">
                     <label id="prod-image-label" for="prod-image" data-i18n="lbl_prod_image">Product images</label>
                     <div class="form-control product-image-picker" role="group" aria-labelledby="prod-image-label">
@@ -951,7 +1026,7 @@
                         <button id="prod-image-button" class="btn btn-secondary btn-sm" type="button" data-i18n="btn_choose_prod_image" aria-describedby="prod-image-hint">Add images</button>
                         <span id="prod-image-count" class="product-image-count" role="status"></span>
                     </div>
-                    <small id="prod-image-hint" data-i18n="hint_prod_image">Up to 6 JPG or PNG images, 5 MB each. The first image is the cover.</small>
+                    <small id="prod-image-hint" data-i18n="hint_prod_image">Up to 10 JPG or PNG images, 5 MB each. The first image is the cover.</small>
                     <p class="product-image-color" data-i18n="hint_prod_image_color">Assign a color to each photo. Choosing that color in the store shows its photos first, followed by general photos.</p>
                     <div id="prod-image-gallery" class="product-image-gallery"></div>
                 </div>
@@ -965,10 +1040,6 @@
                         <small id="prod-video-name" dir="auto"></small>
                         <button id="prod-video-remove" type="button" class="btn btn-secondary btn-sm" data-i18n="prod_video_remove">Remove video</button>
                     </div>
-                </div>
-                <div class="form-row">
-                    <label for="prod-token" data-i18n="lbl_prod_token">Product management token</label>
-                    <input id="prod-token" class="form-control" type="password" autocomplete="off" dir="ltr" required>
                 </div>
                 <p id="prod-save-error" role="alert" style="color:#a0382f"></p>
                 <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px;">
@@ -986,10 +1057,6 @@
         <form id="product-delete-form">
             <p data-i18n="prod_delete_description">This removes the product from the store. Past orders are kept.</p>
             <p><strong id="product-delete-name" dir="auto"></strong></p>
-            <div class="form-row">
-                <label for="product-delete-token" data-i18n="lbl_prod_token">Product management token</label>
-                <input id="product-delete-token" class="form-control" type="password" autocomplete="off" dir="ltr" required autofocus>
-            </div>
             <p id="product-delete-error" role="alert"></p>
             <div class="product-delete-actions">
                 <button type="button" id="product-delete-cancel" class="btn btn-secondary" data-i18n="modal_cancel">Cancel</button>
@@ -1018,6 +1085,37 @@
         let allProducts = [];
         let allOrders = [];
         let adminLang = localStorage.getItem('monarca-admin-lang') || 'en';
+        let adminCsrfToken = '';
+
+        async function adminFetch(url, options = {}) {
+            const method = String(options.method || 'GET').toUpperCase();
+            const headers = new Headers(options.headers || {});
+            if (adminCsrfToken && !['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+                headers.set('X-Monarca-Admin-CSRF', adminCsrfToken);
+            }
+            const response = await fetch(url, { ...options, headers, credentials: 'same-origin' });
+            if (response.status === 401) {
+                window.location.replace('/admin/login');
+            }
+            return response;
+        }
+
+        async function loadAdminSession() {
+            const response = await fetch(`${API_BASE}/auth/session`, { credentials: 'same-origin' });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.code !== 200 || !result.data?.authenticated) {
+                window.location.replace('/admin/login');
+                return false;
+            }
+            adminCsrfToken = result.data.csrfToken || '';
+            document.body.classList.remove('admin-locked');
+            return true;
+        }
+
+        async function adminLogout() {
+            await adminFetch(`${API_BASE}/auth/logout`, { method: 'POST' }).catch(() => {});
+            window.location.replace('/admin/login');
+        }
 
         const i18nDict = {
             en: {
@@ -1026,15 +1124,16 @@
                 nav_dashboard: 'Overview & Metrics',
                 nav_orders: 'Orders & Fulfillment',
                 nav_products: 'Products & Sourcing',
+                nav_coupons: 'Coupons',
                 nav_returns: 'Returns & Refunds',
                 nav_settings: 'Store Settings',
                 title_dashboard: 'Operations Overview & Key Metrics',
                 title_orders: 'Orders & Fulfillment Management',
                 title_products: 'Product Catalog & Sourcing Channels',
+                title_coupons: 'Coupon Management',
                 title_returns: 'Returns & Refunds Management',
                 title_settings: 'Store Configuration & Business Rules',
                 swagger: 'Swagger API Docs',
-                h2: 'H2 Database Console',
                 refresh: 'Refresh Data',
                 
                 // Dashboard KPI
@@ -1099,6 +1198,20 @@
                 btn_dispatch: 'Dispatch',
                 btn_mark_delivered: 'Mark Delivered',
                 btn_add_product: 'Add Product',
+                coupon_code: 'Code',
+                coupon_title: 'Title',
+                coupon_percent: 'Discount percent',
+                coupon_min_spend: 'Minimum spend (USD)',
+                coupon_description: 'Description',
+                coupon_expires: 'Expires at',
+                coupon_status: 'Status',
+                coupon_save: 'Create coupon',
+                coupon_list: 'Existing coupons',
+                coupon_active: 'Active',
+                coupon_inactive: 'Inactive',
+                coupon_disable: 'Disable',
+                coupon_enable: 'Enable',
+                coupon_invalid: 'Check the coupon fields.',
                 lbl_prod_weight: 'Chargeable weight per item (g)',
                 hint_prod_weight: "Use the carrier's chargeable weight per item in grams. 0.8 kg = 800 g.",
                 prod_weight_invalid: 'Enter a positive whole number of grams.',
@@ -1118,8 +1231,8 @@
                 opt_color_gold: 'Gold',
                 lbl_prod_image: 'Product images',
                 btn_choose_prod_image: 'Add images',
-                hint_prod_image: 'Up to 6 JPG or PNG images, 5 MB each. The first image is the cover.',
-                prod_image_limit: 'Each product can have up to 6 images. Remove an image before adding more.',
+                hint_prod_image: 'Up to 10 JPG or PNG images, 5 MB each. The first image is the cover.',
+                prod_image_limit: 'Choose fewer images. Each product can have up to 10 in total.',
                 prod_image_cover: 'Cover',
                 prod_image_photo: 'Photo',
                 prod_image_earlier: 'Move earlier',
@@ -1130,9 +1243,7 @@
                 hint_prod_image_color: 'Assign a color to each photo. Choosing that color in the store shows its photos first, followed by general photos.',
                 prod_image_color_invalid: 'A photo uses a color that is not available. Enable that color or change the photo to General.',
                 prod_image_color_unavailable: '(not available)',
-                lbl_prod_token: 'Product management token',
                 prod_image_invalid: 'Choose a valid JPG or PNG image up to 5 MB and 6,000 pixels per side (20 megapixels max).',
-                prod_token_invalid: 'Enter the correct product management token.',
                 size_template_title: 'Category size templates',
                 size_template_hint: 'Set reusable presets for new products. Product sizes stay editable, and existing products are not changed.',
                 size_template_clothes: 'Clothing sizes', size_template_shoes: 'Shoe sizes', size_template_bags: 'Bag sizes', size_template_accessories: 'Accessory sizes',
@@ -1196,13 +1307,30 @@
                 lbl_prod_name_ar: 'Product Name (Arabic) *',
                 lbl_prod_name_en: 'English Name',
                 lbl_prod_cat: 'Primary Category *',
+                lbl_prod_subcat: 'Sub-category',
+                hint_prod_subcat: 'Choose a suggestion or type a new short ID such as t-shirts. Saving the product makes that sub-category available to customers.',
+                prod_subcat_invalid: 'Use lowercase English letters, numbers, hyphens or underscores for the sub-category ID.',
                 lbl_prod_source: 'Stock location *',
                 opt_prod_local: 'Iraq · Local stock',
                 opt_prod_international: 'China · International warehouse',
                 lbl_prod_price: 'Selling Price (USD) *',
                 lbl_prod_old_price: 'Original List Price (USD, Optional)',
                 lbl_prod_stock: 'Available Stock Quantity *',
+                prod_variant_enabled: 'Manage stock separately by colour and size',
+                prod_variant_hint: 'When enabled, enter the quantity for every colour and size combination. Existing total stock remains available until this is enabled.',
+                prod_variant_invalid: 'Enter a whole number of 0 or more for every colour and size combination.',
+                prod_variant_in_use: 'Remove stock from obsolete combinations before changing their colour or size.',
                 lbl_prod_badge: 'Badge Label (Optional)',
+                supplier_section: 'Private supplier details (admin only)',
+                supplier_hint: 'These sourcing details are private and are not included in customer product APIs.',
+                supplier_platform: 'Supplier platform',
+                supplier_none: 'Not set',
+                supplier_other: 'Other',
+                supplier_name: 'Supplier / shop name',
+                supplier_url: 'Supplier link',
+                supplier_price_cny: 'Supplier price (CNY)',
+                supplier_notes: 'Supplier notes / color and size codes',
+                supplier_invalid: 'Check the supplier platform, link and price.',
 
                 // Tags
                 tag_china: 'China Pre-order (15–20 Days)',
@@ -1224,15 +1352,16 @@
                 nav_dashboard: 'لوحة التحكم',
                 nav_orders: 'الطلبات والتوريد',
                 nav_products: 'كتالوج المنتجات',
+                nav_coupons: 'رموز الخصم',
                 nav_returns: 'المرتجعات والاسترداد',
                 nav_settings: 'إعدادات المتجر',
                 title_dashboard: 'نظرة عامة ومؤشرات الأداء',
                 title_orders: 'إدارة الطلبات والتوريد',
                 title_products: 'كتالوج المنتجات وجهات التوريد',
+                title_coupons: 'إدارة رموز الخصم',
                 title_returns: 'إدارة المرتجعات وخدمة ما بعد البيع',
                 title_settings: 'إعدادات المتجر وقواعد العمل',
                 swagger: 'وثائق Swagger API',
-                h2: 'قاعدة بيانات H2',
                 refresh: 'تحديث البيانات',
 
                 // Dashboard KPI
@@ -1297,6 +1426,20 @@
                 btn_dispatch: 'إرسال الشحنة',
                 btn_mark_delivered: 'تأكيد التسليم',
                 btn_add_product: 'إضافة منتج',
+                coupon_code: 'الرمز',
+                coupon_title: 'العنوان',
+                coupon_percent: 'نسبة الخصم',
+                coupon_min_spend: 'الحد الأدنى للشراء (دولار)',
+                coupon_description: 'الوصف',
+                coupon_expires: 'تاريخ الانتهاء',
+                coupon_status: 'الحالة',
+                coupon_save: 'إنشاء رمز خصم',
+                coupon_list: 'رموز الخصم الحالية',
+                coupon_active: 'مفعّل',
+                coupon_inactive: 'موقوف',
+                coupon_disable: 'إيقاف',
+                coupon_enable: 'تفعيل',
+                coupon_invalid: 'تحقق من بيانات رمز الخصم.',
                 lbl_prod_weight: 'الوزن المعتمد للشحن لكل قطعة (غرام)',
                 hint_prod_weight: 'أدخل وزن الشحن لكل قطعة بالغرام حسب شركة الشحن. 0.8 كغم = 800 غرام.',
                 prod_weight_invalid: 'أدخل وزناً صحيحاً أكبر من صفر بالغرام.',
@@ -1316,8 +1459,8 @@
                 opt_color_gold: 'ذهبي',
                 lbl_prod_image: 'صور المنتج',
                 btn_choose_prod_image: 'إضافة صور',
-                hint_prod_image: 'حتى ٦ صور بصيغة JPG أو PNG، وبحجم ٥ ميغابايت لكل صورة. الصورة الأولى هي صورة الغلاف.',
-                prod_image_limit: 'يمكن إضافة ٦ صور لكل منتج. احذف صورة قبل إضافة المزيد.',
+                hint_prod_image: 'حتى ١٠ صور بصيغة JPG أو PNG، وبحجم ٥ ميغابايت لكل صورة. الصورة الأولى هي صورة الغلاف.',
+                prod_image_limit: 'اختر عددًا أقل من الصور. الحد الأقصى هو ١٠ صور لكل منتج.',
                 prod_image_cover: 'الغلاف',
                 prod_image_photo: 'الصورة',
                 prod_image_earlier: 'نقل إلى موضع سابق',
@@ -1328,9 +1471,7 @@
                 hint_prod_image_color: 'حدّد لون كل صورة. عند اختيار اللون في المتجر تظهر صوره أولاً ثم الصور العامة.',
                 prod_image_color_invalid: 'إحدى الصور مرتبطة بلون غير متوفر. فعّل اللون أو غيّر الصورة إلى عامة.',
                 prod_image_color_unavailable: '(غير متوفر)',
-                lbl_prod_token: 'رمز إدارة المنتجات',
                 prod_image_invalid: 'اختر صورة JPG أو PNG صالحة لا تتجاوز 5 ميغابايت و6000 بكسل لكل ضلع (20 ميغابكسل كحد أقصى).',
-                prod_token_invalid: 'أدخل رمز إدارة المنتجات الصحيح.',
                 size_template_title: 'قوالب المقاسات حسب الفئة',
                 size_template_hint: 'أنشئ مقاسات جاهزة للمنتجات الجديدة. تبقى مقاسات كل منتج قابلة للتعديل، ولا تتغير المنتجات الموجودة.',
                 size_template_clothes: 'مقاسات الملابس', size_template_shoes: 'مقاسات الأحذية', size_template_bags: 'مقاسات الحقائب', size_template_accessories: 'مقاسات الإكسسوارات',
@@ -1394,13 +1535,30 @@
                 lbl_prod_name_ar: 'اسم المنتج (بالعربية) *',
                 lbl_prod_name_en: 'الاسم بالإنجليزية',
                 lbl_prod_cat: 'الفئة الأساسية *',
+                lbl_prod_subcat: 'الفئة الفرعية',
+                hint_prod_subcat: 'اختر اقتراحاً أو اكتب معرفاً قصيراً جديداً مثل t-shirts. بعد حفظ المنتج ستظهر الفئة الفرعية للزبائن.',
+                prod_subcat_invalid: 'استخدم أحرفاً إنجليزية صغيرة وأرقاماً وشرطة أو شرطة سفلية فقط لمعرف الفئة الفرعية.',
                 lbl_prod_source: 'موقع المخزون *',
                 opt_prod_local: 'العراق · المخزون المحلي',
                 opt_prod_international: 'الصين · المستودع الدولي',
                 lbl_prod_price: 'سعر البيع (بالدولار) *',
                 lbl_prod_old_price: 'السعر الأصلي (اختياري)',
                 lbl_prod_stock: 'الكمية المتوفرة في المخزون *',
+                prod_variant_enabled: 'إدارة المخزون بشكل منفصل حسب اللون والمقاس',
+                prod_variant_hint: 'عند التفعيل، أدخل كمية كل تركيبة من اللون والمقاس. يبقى المخزون الإجمالي للمنتجات القديمة حتى تفعيل هذا الخيار.',
+                prod_variant_invalid: 'أدخل عدداً صحيحاً يساوي صفراً أو أكثر لكل تركيبة لون ومقاس.',
+                prod_variant_in_use: 'صفّر مخزون التركيبات القديمة قبل تغيير اللون أو المقاس.',
                 lbl_prod_badge: 'شارة المنتج (اختياري)',
+                supplier_section: 'بيانات المورد الخاصة (للمدير فقط)',
+                supplier_hint: 'بيانات التوريد خاصة ولا تظهر في واجهات المنتجات المخصصة للزبائن.',
+                supplier_platform: 'منصة المورد',
+                supplier_none: 'غير محدد',
+                supplier_other: 'أخرى',
+                supplier_name: 'اسم المورد / المتجر',
+                supplier_url: 'رابط المورد',
+                supplier_price_cny: 'سعر المورد (يوان صيني)',
+                supplier_notes: 'ملاحظات المورد / رموز اللون والمقاس',
+                supplier_invalid: 'تحقق من منصة المورد والرابط والسعر.',
 
                 // Tags
                 tag_china: 'شحن جوي مسبق (الصين)',
@@ -1423,6 +1581,8 @@
             localStorage.setItem('monarca-admin-lang', lang);
             document.documentElement.setAttribute('lang', lang);
             document.documentElement.setAttribute('dir', lang === 'ar' ? 'rtl' : 'ltr');
+            const logoutLabel = document.getElementById('admin-logout-label');
+            if (logoutLabel) logoutLabel.textContent = lang === 'ar' ? 'تسجيل الخروج' : 'Sign out';
 
             const enBtn = document.getElementById('admin-lang-en');
             const arBtn = document.getElementById('admin-lang-ar');
@@ -1481,6 +1641,7 @@
             if (currentTab === 'dashboard') loadDashboard();
             else if (currentTab === 'orders') loadOrders();
             else if (currentTab === 'products') loadProducts();
+            else if (currentTab === 'coupons') loadCoupons();
             else if (currentTab === 'returns') loadReturns();
             else if (currentTab === 'settings') loadSettings();
         }
@@ -1488,7 +1649,7 @@
         async function loadDashboard() {
             const t = i18nDict[adminLang] || i18nDict.en;
             try {
-                const res = await fetch(`${API_BASE}/dashboard`).then(r => r.json());
+                const res = await adminFetch(`${API_BASE}/dashboard`).then(r => r.json());
                 if (res.code === 200) {
                     const d = res.data;
                     document.getElementById('metric-orders').innerText = d.totalOrders;
@@ -1500,7 +1661,7 @@
                 }
 
                 // Recent orders
-                const ordRes = await fetch(`${API_BASE}/orders`).then(r => r.json());
+                const ordRes = await adminFetch(`${API_BASE}/orders`).then(r => r.json());
                 if (ordRes.code === 200) {
                     allOrders = ordRes.data;
                     const rows = allOrders.slice(0, 5).map(renderOrderRowShort).join('');
@@ -1539,7 +1700,7 @@
             const t = i18nDict[adminLang] || i18nDict.en;
             const status = document.getElementById('order-filter-status').value;
             const url = status === 'all' ? `${API_BASE}/orders` : `${API_BASE}/orders?status=${status}`;
-            const res = await fetch(url).then(r => r.json());
+                const res = await adminFetch(url).then(r => r.json());
             if (res.code === 200) {
                 allOrders = res.data;
                 const rows = allOrders.map(o => {
@@ -1581,39 +1742,62 @@
                 : `Advance order ${orderId} status to ${newStatus}?`;
             if (!confirm(promptMsg)) return;
 
-            const res = await fetch(`${API_BASE}/orders/${orderId}/status?status=${newStatus}`, { method: 'PUT' }).then(r => r.json());
+            const res = await adminFetch(`${API_BASE}/orders/${orderId}/status?status=${newStatus}`, { method: 'PUT' }).then(r => r.json());
             if (res.code === 200) {
                 alert(adminLang === 'ar' ? 'تم تحديث حالة الطلب بنجاح' : 'Order status updated successfully');
                 loadOrders();
             }
         }
 
-        function viewOrderDetail(orderId) {
+        async function viewOrderDetail(orderId) {
             const t = i18nDict[adminLang] || i18nDict.en;
             const o = allOrders.find(x => x.id === orderId);
             if (!o) return;
 
-            const phoneFormatted = o.customerPhone ? `<span dir="ltr" style="unicode-bidi:isolate; display:inline-block;">${o.customerPhone}</span>` : '—';
+            let supplierItems = [];
+            try {
+                const response = await adminFetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}/supplier-items`);
+                const result = await response.json().catch(() => ({}));
+                if (response.ok && result.code === 200 && Array.isArray(result.data)) supplierItems = result.data;
+            } catch (_) {}
 
-            let itemsHtml = (o.items || []).map(item => `
-                <div style="display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:1px dashed var(--line);">
-                    <div>
-                        <b>${item.productName}</b> <span class="tag tag-${item.fulfillmentSource}">${item.fulfillmentSource === 'china' ? (adminLang==='ar'?'الصين':'China') : (adminLang==='ar'?'العراق':'Iraq')}</span><br>
-                        <small style="color:var(--muted)">${adminLang==='ar'?'المواصفات:':'Specs:'} ${item.color || ''} · ${item.size || ''} × ${item.qty} units</small>
-                    </div>
-                    <b>$${(Number(item.unitPrice) * item.qty).toFixed(2)}</b>
-                </div>
-            `).join('');
+            const phoneFormatted = o.customerPhone ? `<span dir="ltr" style="unicode-bidi:isolate; display:inline-block;">${escapeProductText(o.customerPhone)}</span>` : '—';
+            const itemsHtml = supplierItems.map(item => {
+                const photo = productImagePattern.test(item.productImageUrl || '')
+                    ? `<img src="${escapeProductText(item.productImageUrl)}" alt="" width="58" height="58" style="object-fit:cover;border-radius:8px;flex-shrink:0">`
+                    : '<span style="width:58px;height:58px;border-radius:8px;background:var(--line);flex-shrink:0"></span>';
+                const supplierLink = item.supplierUrl
+                    ? `<a class="btn btn-secondary btn-sm" href="${escapeProductText(item.supplierUrl)}" target="_blank" rel="noopener noreferrer">${adminLang === 'ar' ? 'فتح رابط المورد' : 'Open supplier link'}</a>`
+                    : `<small style="color:var(--muted)">${adminLang === 'ar' ? 'لا يوجد رابط مورد' : 'No supplier link'}</small>`;
+                const supplierDetails = [
+                    item.supplierPlatform ? escapeProductText(item.supplierPlatform) : '',
+                    item.supplierName ? escapeProductText(item.supplierName) : '',
+                    item.supplierPriceCny != null ? `¥${Number(item.supplierPriceCny).toFixed(2)}` : '',
+                    item.supplierNotes ? escapeProductText(item.supplierNotes) : ''
+                ].filter(Boolean).join(' · ');
+                return `
+                    <div style="display:flex;align-items:flex-start;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);">
+                        ${photo}
+                        <div style="min-width:0;flex:1">
+                            <b>${escapeProductText(item.productName)} · #${escapeProductText(item.productId)}</b>
+                            <span class="tag tag-${item.fulfillmentSource === 'china' ? 'china' : 'iraq'}">${item.fulfillmentSource === 'china' ? (adminLang==='ar'?'الصين':'China') : (adminLang==='ar'?'العراق':'Iraq')}</span><br>
+                            <small style="color:var(--muted)">${adminLang==='ar'?'المواصفات:':'Specs:'} ${escapeProductText(item.color || '')} · ${escapeProductText(item.size || '')} × ${Number(item.qty) || 0}</small><br>
+                            <small style="color:var(--muted)">${supplierDetails || (adminLang === 'ar' ? 'لم تتم إضافة بيانات المورد' : 'No supplier details')}</small><br>
+                            ${supplierLink}
+                        </div>
+                        <b>$${(Number(item.unitPrice) * Number(item.qty)).toFixed(2)}</b>
+                    </div>`;
+            }).join('');
 
             const isAr = adminLang === 'ar';
             document.getElementById('order-modal-content').innerHTML = `
                 <div style="line-height:1.8; font-size:13px; margin-bottom:16px;">
-                    <p><b>${isAr?'رقم الطلب:':'Order ID:'}</b> ${o.id} &nbsp;|&nbsp; <b>${isAr?'تاريخ الإنشاء:':'Created At:'}</b> ${o.createdAt ? o.createdAt.replace('T', ' ').substring(0, 19) : '—'}</p>
-                    <p><b>${isAr?'المستلم:':'Recipient:'}</b> ${o.customerName} &nbsp;|&nbsp; <b>${isAr?'رقم الهاتف:':'Phone:'}</b> ${phoneFormatted}</p>
-                    <p><b>${isAr?'عنوان التوصيل:':'Delivery Address:'}</b> ${o.city} · ${o.locality} · ${o.area} · ${o.street}</p>
-                    <p><b>${isAr?'أقرب نقطة دالة:':'Nearest Landmark:'}</b> <span style="color:var(--brown); font-weight:600;">${o.landmark || '—'}</span></p>
-                    ${o.deliveryNote ? `<p><b>${isAr?'ملاحظات التوصيل:':'Delivery Note:'}</b> ${o.deliveryNote}</p>` : ''}
-                    <p><b>${isAr?'بيانات الدفع:':'Payment Info:'}</b> ${isAr?'الطريقة:':'Method:'} ${(o.paymentMethod || '').toUpperCase()} | ${isAr?'الحالة:':'Status:'} ${o.paymentStatus} | ${isAr?'المبلغ المدفوع:':'Paid Amount:'} $${Number(o.paidTotal).toFixed(2)}</p>
+                    <p><b>${isAr?'رقم الطلب:':'Order ID:'}</b> ${escapeProductText(o.id)} &nbsp;|&nbsp; <b>${isAr?'تاريخ الإنشاء:':'Created At:'}</b> ${escapeProductText(o.createdAt ? o.createdAt.replace('T', ' ').substring(0, 19) : '—')}</p>
+                    <p><b>${isAr?'المستلم:':'Recipient:'}</b> ${escapeProductText(o.customerName)} &nbsp;|&nbsp; <b>${isAr?'رقم الهاتف:':'Phone:'}</b> ${phoneFormatted}</p>
+                    <p><b>${isAr?'عنوان التوصيل:':'Delivery Address:'}</b> ${[o.city, o.locality, o.area, o.street].filter(Boolean).map(escapeProductText).join(' · ')}</p>
+                    <p><b>${isAr?'أقرب نقطة دالة:':'Nearest Landmark:'}</b> <span style="color:var(--brown); font-weight:600;">${escapeProductText(o.landmark || '—')}</span></p>
+                    ${o.deliveryNote ? `<p><b>${isAr?'ملاحظات التوصيل:':'Delivery Note:'}</b> ${escapeProductText(o.deliveryNote)}</p>` : ''}
+                    <p><b>${isAr?'بيانات الدفع:':'Payment Info:'}</b> ${isAr?'الطريقة:':'Method:'} ${escapeProductText((o.paymentMethod || '').toUpperCase())} | ${isAr?'الحالة:':'Status:'} ${escapeProductText(o.paymentStatus)} | ${isAr?'المبلغ المدفوع:':'Paid Amount:'} $${Number(o.paidTotal).toFixed(2)}</p>
                 </div>
                 <h4 style="margin-bottom:10px; color:var(--brown);">${isAr?'المنتجات المشتراة':'Purchased Items'}</h4>
                 <div style="background:var(--soft); padding:12px; border-radius:8px; margin-bottom:16px;">
@@ -1661,6 +1845,12 @@
             const category = document.getElementById('prod-cat').value;
             document.getElementById('prod-sizes').value = product?.sizes || categoryTemplate(category);
             refreshUnavailableSize(product?.unavailableSize || '');
+            const variantEnabled = product
+                ? Boolean(product.variantStock && Object.keys(product.variantStock).length)
+                : false;
+            document.getElementById('prod-variant-enabled').checked = variantEnabled;
+            document.getElementById('prod-variant-error').textContent = '';
+            renderVariantStockMatrix(product?.variantStock || {});
             document.getElementById('prod-measure').value = product?.measure || '';
             if (sizeChart?.file) URL.revokeObjectURL(sizeChart.url);
             sizeChart = productImagePattern.test(product?.sizeChartUrl || '') ? { url: product.sizeChartUrl } : null;
@@ -1682,16 +1872,54 @@
             document.getElementById('prod-custom-ar').value = ''; document.getElementById('prod-custom-en').value = '';
         });
         document.getElementById('prod-sizes').addEventListener('input', () => refreshUnavailableSize());
+        function currentVariantStock() {
+            return Object.fromEntries(Array.from(document.querySelectorAll('[data-variant-stock]'))
+                .map(input => [input.dataset.variantStock, Number(input.value)]));
+        }
+        function updateVariantStockTotal() {
+            if (!document.getElementById('prod-variant-enabled').checked) return;
+            const total = Array.from(document.querySelectorAll('[data-variant-stock]'))
+                .reduce((sum, input) => sum + (Number(input.value) || 0), 0);
+            document.getElementById('prod-stock').value = total;
+        }
+        function renderVariantStockMatrix(values = currentVariantStock()) {
+            const container = document.getElementById('prod-variant-stock');
+            const enabled = document.getElementById('prod-variant-enabled').checked;
+            const colors = productColorInputs.filter(input => input.checked).map(input => input.value);
+            const sizes = [...new Set(document.getElementById('prod-sizes').value.replace(/،/g, ',').split(',').map(size => size.trim()).filter(Boolean))];
+            container.hidden = !enabled;
+            document.getElementById('prod-stock').readOnly = enabled;
+            if (!enabled) return;
+            const rows = colors.flatMap(color => sizes.map(size => {
+                const key = `${color}|${size}`;
+                const current = Number(values[key]);
+                const quantity = Number.isSafeInteger(current) && current >= 0 ? current : 0;
+                return `<label class="variant-stock-row"><span>${escapeProductText(productColorLabel(color))} · ${escapeProductText(size)}</span><input data-variant-stock="${escapeProductText(key)}" type="number" min="0" max="2147483647" step="1" required value="${quantity}" aria-label="${escapeProductText(productColorLabel(color) + ' ' + size)}"></label>`;
+            })).join('');
+            container.innerHTML = rows || `<small>${escapeProductText((i18nDict[adminLang] || i18nDict.en).prod_variant_invalid)}</small>`;
+            updateVariantStockTotal();
+        }
+        document.getElementById('prod-variant-enabled').addEventListener('change', () => {
+            document.getElementById('prod-variant-error').textContent = '';
+            renderVariantStockMatrix();
+        });
+        document.getElementById('prod-variant-stock').addEventListener('input', updateVariantStockTotal);
         document.getElementById('prod-cat').addEventListener('change', () => {
+            renderProductSubcategoryOptions();
             if (!document.getElementById('prod-id').value) {
                 document.getElementById('prod-sizes').value = categoryTemplate(document.getElementById('prod-cat').value);
                 refreshUnavailableSize();
+                if (document.getElementById('prod-variant-enabled').checked) renderVariantStockMatrix();
             }
         });
         document.getElementById('prod-size-presets').addEventListener('click', e => {
-            if (e.target.closest('#prod-use-category-template')) { const category = document.getElementById('prod-cat').value; document.getElementById('prod-sizes').value = categoryTemplate(category); refreshUnavailableSize(); return; }
+            if (e.target.closest('#prod-use-category-template')) { const category = document.getElementById('prod-cat').value; document.getElementById('prod-sizes').value = categoryTemplate(category); refreshUnavailableSize(); if (document.getElementById('prod-variant-enabled').checked) renderVariantStockMatrix(); return; }
             const button = e.target.closest('[data-sizes]'); if (!button) return;
             document.getElementById('prod-sizes').value = button.dataset.sizes; refreshUnavailableSize();
+            if (document.getElementById('prod-variant-enabled').checked) renderVariantStockMatrix();
+        });
+        document.getElementById('prod-sizes').addEventListener('input', () => {
+            if (document.getElementById('prod-variant-enabled').checked) renderVariantStockMatrix();
         });
         document.getElementById('prod-chart-choose').addEventListener('click', () => document.getElementById('prod-size-chart').click());
         document.getElementById('prod-size-chart').addEventListener('change', e => {
@@ -1706,8 +1934,7 @@
             sizeChart = null; removeSizeChart = true; renderSizeChart();
         });
 
-        const MAX_PRODUCT_IMAGES = 6;
-        let productToken = '';
+        const MAX_PRODUCT_IMAGES = 10;
         let productGallery = [];
         const productVideoPattern = /^\/api\/v1\/product-videos\/[0-9a-f-]{36}\.mp4$/;
         let productVideo = null, removeProductVideo = false;
@@ -1719,7 +1946,23 @@
         ];
         let categoryDefinitions = defaultCategories.map(category => ({ ...category }));
         let categorySizeTemplates = Object.fromEntries(categoryDefinitions.map(category => [category.id, category.sizes]));
+        const defaultSubcategories = {
+            clothes: ['t-shirts', 'shirts', 'blouses', 'shorts', 'pants-jeans', 'trousers', 'jackets', 'coats', 'dresses', 'sets', 'knitwear', 'hoodies'],
+            shoes: ['sneakers', 'heels', 'flats', 'boots', 'sandals-slippers'],
+            bags: ['handbags', 'tophandle', 'shoulder', 'crossbody', 'backpacks', 'wallets'],
+            accessories: ['earrings', 'jewelry']
+        };
         function categoryTemplate(category) { return categorySizeTemplates[category] || 'مقاس موحّد'; }
+        function renderProductSubcategoryOptions(selected = document.getElementById('prod-subcat').value) {
+            const category = document.getElementById('prod-cat').value;
+            const existing = allProducts
+                .filter(product => product.category === category && product.subCategory)
+                .map(product => product.subCategory);
+            const values = [...new Set([...(defaultSubcategories[category] || []), ...existing, selected].filter(Boolean))];
+            document.getElementById('prod-subcat-list').innerHTML = values
+                .map(value => `<option value="${escapeProductText(value)}"></option>`)
+                .join('');
+        }
         function renderProductCategoryOptions(selected = document.getElementById('prod-cat').value) {
             const select = document.getElementById('prod-cat');
             const choices = categoryDefinitions.filter(category => category.active || category.id === selected);
@@ -1741,7 +1984,7 @@
         }
         async function loadCategorySizeTemplates() {
             try {
-                const response = await fetch(`${API_BASE}/categories`, { cache: 'no-store' }), result = await response.json();
+                const response = await adminFetch(`${API_BASE}/categories`, { cache: 'no-store' }), result = await response.json();
                 if (result.code === 200 && Array.isArray(result.data)) categoryDefinitions = result.data.map(category => ({ ...category }));
             } catch (_) { }
             categorySizeTemplates = Object.fromEntries(categoryDefinitions.map(category => [category.id, category.sizes]));
@@ -1761,14 +2004,13 @@
         }
         document.getElementById('category-settings-list').addEventListener('click', async event => {
             const button = event.target.closest('[data-category-delete]'); if (!button) return;
-            const t = i18nDict[adminLang] || i18nDict.en, token = document.getElementById('size-template-token').value.trim();
+            const t = i18nDict[adminLang] || i18nDict.en;
             const error = document.getElementById('size-template-error');
-            if (!token) { error.textContent = t.prod_token_invalid; return; }
             try {
-                const response = await fetch(`${API_BASE}/categories/${encodeURIComponent(button.dataset.categoryDelete)}`, { method: 'DELETE', headers: { 'X-Product-Admin-Token': token } });
+                const response = await adminFetch(`${API_BASE}/categories/${encodeURIComponent(button.dataset.categoryDelete)}`, { method: 'DELETE' });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok || result.code !== 200) { error.textContent = response.status === 403 ? t.prod_token_invalid : result.code === 409 ? t.category_in_use : t.category_delete_failed; return; }
-                productToken = token; await loadCategorySizeTemplates(); error.textContent = '';
+                if (!response.ok || result.code !== 200) { error.textContent = result.code === 409 ? t.category_in_use : t.category_delete_failed; return; }
+                await loadCategorySizeTemplates(); error.textContent = '';
             } catch (_) { error.textContent = t.category_delete_failed; }
         });
         async function saveCategories() {
@@ -1782,14 +2024,13 @@
                 active: row.querySelector('[data-cat-field="active"]').checked
             }));
             if (!values.length || values.some(category => !category.nameAr || !category.nameEn || /[<>&"']/.test(category.nameAr + category.nameEn) || !validSizes(category.sizes))) { error.textContent = t.category_invalid; return; }
-            const token = document.getElementById('size-template-token').value.trim(); if (!token) { error.textContent = t.prod_token_invalid; return; }
             error.textContent = ''; button.disabled = true;
             try {
-                const response = await fetch(`${API_BASE}/categories`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Product-Admin-Token': token }, body: JSON.stringify(values) });
+                const response = await adminFetch(`${API_BASE}/categories`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(values) });
                 const result = await response.json().catch(() => ({}));
-                if (!response.ok || result.code !== 200) { if (response.status === 403) productToken = ''; error.textContent = response.status === 403 ? t.prod_token_invalid : t.category_invalid; return; }
+                if (!response.ok || result.code !== 200) { error.textContent = t.category_invalid; return; }
                 categoryDefinitions = result.data; categorySizeTemplates = Object.fromEntries(categoryDefinitions.map(category => [category.id, category.sizes]));
-                productToken = token; renderCategorySettings(); renderProductCategoryOptions(); error.textContent = ''; alert(t.category_saved);
+                renderCategorySettings(); renderProductCategoryOptions(); error.textContent = ''; alert(t.category_saved);
             } catch (_) { error.textContent = t.prod_save_failed; } finally { button.disabled = false; }
         }
 
@@ -1863,7 +2104,6 @@
             const urls = Array.isArray(product?.imageUrls) ? product.imageUrls : [product?.imageUrl];
             productGallery = urls.filter(url => productImagePattern.test(url)).map(url => ({ url, color: product?.imageColors?.[url] || '' }));
             document.getElementById('prod-image').value = '';
-            document.getElementById('prod-token').value = productToken;
             document.getElementById('prod-save-error').textContent = '';
             renderProductImages();
         }
@@ -1917,11 +2157,77 @@
         });
 
         async function loadProducts() {
-            const res = await fetch(`${API_BASE}/products`).then(r => r.json());
+            const res = await adminFetch(`${API_BASE}/products`).then(r => r.json());
             if (res.code === 200) {
                 allProducts = res.data;
                 renderProducts();
             }
+        }
+
+        async function loadCoupons() {
+            const t = i18nDict[adminLang] || i18nDict.en;
+            const response = await adminFetch(`${API_BASE}/coupons`), result = await response.json();
+            if (result.code !== 200) return;
+            const rows = (result.data || []).map(coupon => `<tr>
+                <td><b dir="ltr">${escapeProductText(coupon.code)}</b></td>
+                <td>${escapeProductText(coupon.title || '')}<br><small>${escapeProductText(coupon.description || '')}</small></td>
+                <td>${Number(coupon.discountPercent)}%</td>
+                <td>$${Number(coupon.minSpend || 0).toFixed(2)}</td>
+                <td><span class="tag ${coupon.active ? 'tag-delivered' : 'tag-cancelled'}">${coupon.active ? t.coupon_active : t.coupon_inactive}</span></td>
+                <td><button class="btn ${coupon.active ? 'btn-delete' : 'btn-primary'} btn-sm" onclick="toggleCoupon('${escapeProductText(coupon.code)}', ${!coupon.active})">${coupon.active ? t.coupon_disable : t.coupon_enable}</button></td>
+            </tr>`).join('');
+            document.getElementById('coupons-table-body').innerHTML = rows || `<tr><td colspan="6" style="text-align:center;">${t.loading}</td></tr>`;
+        }
+
+        async function saveCoupon() {
+            const t = i18nDict[adminLang] || i18nDict.en;
+            const code = document.getElementById('coupon-code').value.trim().toUpperCase();
+            const title = document.getElementById('coupon-title').value.trim();
+            const percent = Number(document.getElementById('coupon-percent').value);
+            const minSpend = Number(document.getElementById('coupon-min-spend').value);
+            const description = document.getElementById('coupon-description').value.trim();
+            const expires = document.getElementById('coupon-expires').value;
+            const error = document.getElementById('coupon-error');
+            if (!/^[A-Z0-9_-]{2,50}$/.test(code) || !title || !Number.isInteger(percent) || percent < 1 || percent > 90 || !Number.isFinite(minSpend) || minSpend < 0) {
+                error.textContent = t.coupon_invalid;
+                return;
+            }
+            error.textContent = '';
+            const button = document.getElementById('coupon-save');
+            button.disabled = true;
+            try {
+                const response = await adminFetch(`${API_BASE}/coupons`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ code, title, description, discountPercent: percent, minSpend, active: true, expiresAt: expires ? new Date(expires).toISOString().slice(0, 19) : null })
+                });
+                const result = await response.json().catch(() => ({}));
+                if (!response.ok || result.code !== 200) {
+                    error.textContent = t.coupon_invalid;
+                    return;
+                }
+                document.getElementById('coupon-code').value = '';
+                document.getElementById('coupon-title').value = '';
+                document.getElementById('coupon-percent').value = '';
+                document.getElementById('coupon-min-spend').value = '';
+                document.getElementById('coupon-description').value = '';
+                document.getElementById('coupon-expires').value = '';
+                loadCoupons();
+            } catch (_) {
+                error.textContent = t.coupon_invalid;
+            } finally {
+                button.disabled = false;
+            }
+        }
+
+        async function toggleCoupon(code, active) {
+            const t = i18nDict[adminLang] || i18nDict.en;
+            const error = document.getElementById('coupon-error');
+            const response = await adminFetch(`${API_BASE}/coupons/${encodeURIComponent(code)}/active?active=${active}`, { method: 'PUT' });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok || result.code !== 200) { error.textContent = t.coupon_invalid; return; }
+            error.textContent = '';
+            loadCoupons();
         }
 
         function renderProducts() {
@@ -1964,7 +2270,6 @@
         const productDeleteDialog = document.getElementById('product-delete-modal');
         const productDeleteConfirm = document.getElementById('product-delete-confirm');
         const productDeleteCancel = document.getElementById('product-delete-cancel');
-        const productDeleteToken = document.getElementById('product-delete-token');
         const productDeleteError = document.getElementById('product-delete-error');
 
         function openDeleteProduct(id) {
@@ -1973,7 +2278,6 @@
             productDeleteDialog.dataset.productId = String(id);
             document.getElementById('product-delete-name').textContent =
                 (adminLang === 'en' ? product.enName || product.name : product.name) + ` (#${id})`;
-            productDeleteToken.value = productToken;
             productDeleteError.textContent = '';
             productDeleteDialog.showModal();
         }
@@ -1983,7 +2287,6 @@
             if (productDeleteConfirm.disabled) event.preventDefault();
         });
         productDeleteDialog.addEventListener('close', () => {
-            productDeleteToken.value = '';
             productDeleteError.textContent = '';
         });
 
@@ -1991,29 +2294,16 @@
             event.preventDefault();
             if (productDeleteConfirm.disabled) return;
             const productId = Number(productDeleteDialog.dataset.productId);
-            const token = productDeleteToken.value.trim();
-            const t = i18nDict[adminLang] || i18nDict.en;
             productDeleteError.textContent = '';
             productDeleteConfirm.disabled = true;
             productDeleteCancel.disabled = true;
             try {
-                const response = await fetch(`${API_BASE}/products/${productId}`, {
-                    method: 'DELETE',
-                    headers: { 'X-Product-Admin-Token': token }
-                });
-                if (response.status === 403) {
-                    productToken = '';
-                    productDeleteToken.value = '';
-                    productDeleteError.textContent = t.prod_token_invalid;
-                    productDeleteToken.focus();
-                    return;
-                }
+                const response = await adminFetch(`${API_BASE}/products/${productId}`, { method: 'DELETE' });
                 const result = await response.json();
                 if (!response.ok || result.code !== 200) {
                     productDeleteError.textContent = t.prod_delete_failed;
                     return;
                 }
-                productToken = token;
                 allProducts = allProducts.filter(product => product.id !== productId);
                 productDeleteDialog.close();
                 renderProducts();
@@ -2030,6 +2320,7 @@
         document.getElementById('prod-colors').addEventListener('change', () => {
             productColorError.hidden = true;
             renderProductImages();
+            if (document.getElementById('prod-variant-enabled').checked) renderVariantStockMatrix();
         });
 
         async function editProduct(id) {
@@ -2043,6 +2334,8 @@
             document.getElementById('prod-en').value = p.enName || '';
             renderProductCategoryOptions(p.category);
             document.getElementById('prod-cat').value = p.category;
+            document.getElementById('prod-subcat').value = p.subCategory || '';
+            renderProductSubcategoryOptions(p.subCategory || '');
             document.getElementById('prod-gender').value = p.gender || 'women';
             document.getElementById('prod-source').value = p.fulfillmentSource;
             document.getElementById('prod-weight').value = p.shippingWeightGrams ?? '';
@@ -2052,6 +2345,11 @@
             document.getElementById('prod-old-price').value = p.oldPrice || '';
             document.getElementById('prod-stock').value = p.stock;
             document.getElementById('prod-badge').value = p.badge || '';
+            document.getElementById('prod-supplier-platform').value = p.supplierPlatform || '';
+            document.getElementById('prod-supplier-url').value = p.supplierUrl || '';
+            document.getElementById('prod-supplier-name').value = p.supplierName || '';
+            document.getElementById('prod-supplier-price-cny').value = p.supplierPriceCny ?? '';
+            document.getElementById('prod-supplier-notes').value = p.supplierNotes || '';
             resetProductImage(p);
             openModal('product-modal');
         }
@@ -2061,6 +2359,7 @@
             document.getElementById('modal-product-title').innerText = adminLang === 'ar' ? 'إضافة منتج جديد' : 'Add New Product';
             document.getElementById('product-form').reset();
             document.getElementById('prod-id').value = '';
+            renderProductSubcategoryOptions('');
             updateProductWeightField();
             productColorError.hidden = true;
             resetProductImage();
@@ -2079,11 +2378,20 @@
                 productColorInputs[0].focus();
                 return;
             }
+            const variantEnabled = document.getElementById('prod-variant-enabled').checked;
+            const variantStock = variantEnabled ? currentVariantStock() : null;
+            if (variantEnabled && (!Object.keys(variantStock).length
+                    || Object.values(variantStock).some(value => !Number.isSafeInteger(value) || value < 0))) {
+                document.getElementById('prod-variant-error').textContent = t.prod_variant_invalid;
+                return;
+            }
+            document.getElementById('prod-variant-error').textContent = '';
             const body = {
                 id: id ? Number(id) : null,
                 name: document.getElementById('prod-name').value,
                 enName: document.getElementById('prod-en').value,
                 category: document.getElementById('prod-cat').value,
+                subCategory: document.getElementById('prod-subcat').value.trim().toLowerCase(),
                 gender: document.getElementById('prod-gender').value,
                 fulfillmentSource: document.getElementById('prod-source').value,
                 shippingWeightGrams: weight.disabled || !weight.value ? null : Number(weight.value),
@@ -2095,9 +2403,15 @@
                 price: Number(document.getElementById('prod-price').value),
                 oldPrice: document.getElementById('prod-old-price').value ? Number(document.getElementById('prod-old-price').value) : null,
                 stock: Number(document.getElementById('prod-stock').value),
-                badge: document.getElementById('prod-badge').value
+                variantStock,
+                badge: document.getElementById('prod-badge').value,
+                supplierPlatform: document.getElementById('prod-supplier-platform').value || null,
+                supplierUrl: document.getElementById('prod-supplier-url').value.trim() || null,
+                supplierName: document.getElementById('prod-supplier-name').value.trim() || null,
+                supplierPriceCny: document.getElementById('prod-supplier-price-cny').value
+                    ? Number(document.getElementById('prod-supplier-price-cny').value) : null,
+                supplierNotes: document.getElementById('prod-supplier-notes').value.trim() || null
             };
-            const token = document.getElementById('prod-token').value.trim();
             const error = document.getElementById('prod-save-error');
             const save = document.getElementById('prod-save');
             if (save.disabled) return;
@@ -2124,28 +2438,26 @@
             document.getElementById('prod-video-button').disabled = true;
             document.getElementById('prod-video-remove').disabled = true;
             try {
-                const response = await fetch(`${API_BASE}/products`, {
-                    method: 'POST',
-                    headers: { 'X-Product-Admin-Token': token },
-                    body: form
-                });
+                const response = await adminFetch(`${API_BASE}/products`, { method: 'POST', body: form });
                 const result = await response.json().catch(() => ({}));
                 if (!response.ok || result.code !== 200) {
-                    if (response.status === 403) productToken = '';
-                    error.textContent = response.status === 403 ? t.prod_token_invalid
-                        : result.message === 'INVALID_SHIPPING_WEIGHT' ? t.prod_weight_invalid
+                    error.textContent = result.message === 'INVALID_SHIPPING_WEIGHT' ? t.prod_weight_invalid
                         : result.message === 'INVALID_PRODUCT_COLORS' ? t.prod_color_invalid
                         : result.message === 'INVALID_PRODUCT_GENDER' ? t.prod_gender_invalid
+                        : result.message === 'INVALID_PRODUCT_SUBCATEGORY' ? t.prod_subcat_invalid
                         : result.message === 'INVALID_IMAGE_COLORS' ? t.prod_image_color_invalid
+                        : result.message?.startsWith('A product can have at most ') ? t.prod_image_limit
                         : result.message === 'INVALID_PRODUCT_VIDEO' ? t.prod_video_invalid
                         : result.message === 'INVALID_PRODUCT_SIZES' ? t.prod_sizes_invalid
+                        : result.message === 'INVALID_PRODUCT_VARIANT_STOCK' ? t.prod_variant_invalid
+                        : result.message === 'PRODUCT_VARIANT_STOCK_IN_USE' ? t.prod_variant_in_use
                         : result.message === 'INVALID_PRODUCT_MEASUREMENTS' ? t.prod_measure_invalid
                         : result.message === 'INVALID_SIZE_CHART' ? t.prod_chart_invalid
+                        : result.message === 'INVALID_SUPPLIER_DETAILS' ? t.supplier_invalid
                         : response.status === 413 || result.message?.includes('image') || result.message?.includes('Image')
                             ? t.prod_image_invalid : t.prod_save_failed;
                     return;
                 }
-                productToken = token;
                 document.getElementById('product-modal').classList.remove('active');
                 resetProductImage();
                 loadProducts();
@@ -2161,7 +2473,7 @@
 
         async function loadReturns() {
             const t = i18nDict[adminLang] || i18nDict.en;
-            const res = await fetch(`${API_BASE}/returns`).then(r => r.json());
+            const res = await adminFetch(`${API_BASE}/returns`).then(r => r.json());
             if (res.code === 200) {
                 const rows = (res.data || []).map(r => {
                     const stLabel = t['st_' + r.status] || r.status;
@@ -2195,7 +2507,7 @@
                 : `Update return request ${id} status to ${st}?`;
             if (!confirm(promptMsg)) return;
 
-            const res = await fetch(`${API_BASE}/returns/${id}/status?status=${st}`, { method: 'PUT' }).then(r => r.json());
+            const res = await adminFetch(`${API_BASE}/returns/${id}/status?status=${st}`, { method: 'PUT' }).then(r => r.json());
             if (res.code === 200) {
                 alert(adminLang === 'ar' ? 'تم تحديث حالة طلب الإرجاع بنجاح' : 'Return request status updated successfully');
                 loadReturns();
@@ -2203,7 +2515,7 @@
         }
 
         async function loadSettings() {
-            const res = await fetch(`${API_BASE}/config`).then(r => r.json());
+            const res = await adminFetch(`${API_BASE}/config`).then(r => r.json());
             if (res.code === 200) {
                 const m = res.data;
                 document.getElementById('cfg-whatsapp').value = m['store.whatsapp'] || '';
@@ -2217,9 +2529,9 @@
             const free = document.getElementById('cfg-free-ship').value;
             const fee = document.getElementById('cfg-ship-fee').value;
 
-            await fetch(`${API_BASE}/config?key=store.whatsapp&value=${encodeURIComponent(wa)}`, { method: 'POST' });
-            await fetch(`${API_BASE}/config?key=shipping.freeThreshold&value=${encodeURIComponent(free)}`, { method: 'POST' });
-            await fetch(`${API_BASE}/config?key=shipping.standardFee&value=${encodeURIComponent(fee)}`, { method: 'POST' });
+            await adminFetch(`${API_BASE}/config?key=store.whatsapp&value=${encodeURIComponent(wa)}`, { method: 'POST' });
+            await adminFetch(`${API_BASE}/config?key=shipping.freeThreshold&value=${encodeURIComponent(free)}`, { method: 'POST' });
+            await adminFetch(`${API_BASE}/config?key=shipping.standardFee&value=${encodeURIComponent(fee)}`, { method: 'POST' });
             alert(adminLang === 'ar' ? 'تم حفظ الإعدادات بنجاح!' : 'Settings updated successfully!');
         }
 
@@ -2234,8 +2546,11 @@
         }
 
         // Initial Boot
-        switchAdminLang(adminLang);
-        loadCategorySizeTemplates();
+        loadAdminSession().then(authenticated => {
+            if (!authenticated) return;
+            switchAdminLang(adminLang);
+            loadCategorySizeTemplates();
+        });
     </script>
 </body>
 </html>

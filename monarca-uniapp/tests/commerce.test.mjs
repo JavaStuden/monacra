@@ -1,9 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aedAmount, validateCheckoutSession, orderPayload, normalizeProduct, consumePurchasedLines, validateVariant, addressValid } from '../src/core/commerce.js';
+import { aedAmount, iqdReferenceAmount, USD_IQD_REFERENCE_RATE, validateCheckoutSession, orderPayload, normalizeProduct, consumePurchasedLines, validateVariant, addressValid } from '../src/core/commerce.js';
 
 test('AED amount follows fixed 3.67 conversion, rounded once to minor units', () => {
   assert.equal(aedAmount(140), 513.80); assert.equal(aedAmount(0.5), 1.84); assert.equal(aedAmount(350), 1284.5);
+});
+test('IQD card estimate uses the reference rate and rounds to whole dinars', () => {
+  assert.equal(USD_IQD_REFERENCE_RATE, 1520);
+  assert.equal(iqdReferenceAmount(40), 60800);
+  assert.equal(iqdReferenceAmount(19.99), 30385);
+  assert.equal(iqdReferenceAmount(0), 0);
 });
 test('Checkout accepts only the expected currency, total and Stripe-hosted URL', () => {
   const session = { orderId: 'M-ORD-12345678-ABC', chargeCurrency: 'AED', chargeAmount: 513.80, url: 'https://checkout.stripe.com/c/pay/test' };

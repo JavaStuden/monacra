@@ -1,11 +1,13 @@
 import { safeColorOptions } from './product-options.js';
 export const ORIGIN = 'https://itsmonarca.com';
 export const USD_AED_RATE = 3.67;
+export const USD_IQD_REFERENCE_RATE = 1520;
 export const csv = value => Array.isArray(value) ? value : String(value || '').split(',').map(x => x.trim()).filter(Boolean);
 export const sizeName = (size, english) => english && size === 'مقاس موحّد' ? 'One size' : size;
 export const lineKey = line => JSON.stringify([Number(line.productId), line.color || '', line.size || '']);
 export const toMinor = value => Math.round((Number(value) + Number.EPSILON) * 100);
 export const aedAmount = usd => Math.round(toMinor(usd) * 367 / 100) / 100;
+export const iqdReferenceAmount = usd => Math.round((Number(usd) || 0) * USD_IQD_REFERENCE_RATE);
 export const validOrderId = id => /^M-ORD-[A-Z0-9-]{4,64}$/.test(String(id));
 export function matchesDepartment(product, department) {
   const gender = product?.gender ?? 'women';
@@ -27,7 +29,12 @@ export function normalizeProduct(p) {
     const url = safeImage(path);
     if (remote.includes(url) && colors.includes(color)) imageColors[url] = color;
   }
-  return { ...p, id: Number(p.id), introduced: Number(p.id), price: Number(p.price), colors, sizes: csv(p.sizes), images: remote.length ? remote : [fallback], imageColors, videoUrl: safeVideo(p.videoUrl), colorOptions: safeColorOptions(p.colorOptions), sizeChartUrl: safeImage(p.sizeChartUrl) };
+  const variantStock = p.variantStock && typeof p.variantStock === 'object'
+    ? Object.fromEntries(Object.entries(p.variantStock)
+        .filter(([key, value]) => /^\S+\|.+$/.test(key) && Number.isSafeInteger(Number(value)) && Number(value) >= 0)
+        .map(([key, value]) => [key, Number(value)]))
+    : null;
+  return { ...p, id: Number(p.id), introduced: Number(p.id), price: Number(p.price), colors, sizes: csv(p.sizes), images: remote.length ? remote : [fallback], imageColors, videoUrl: safeVideo(p.videoUrl), colorOptions: safeColorOptions(p.colorOptions), sizeChartUrl: safeImage(p.sizeChartUrl), variantStock };
 }
 export function imagesForColor(product, color) {
   const images = product?.images || [], assignments = product?.imageColors || {};
@@ -37,8 +44,21 @@ export function imagesForColor(product, color) {
 }
 export function validateVariant(product, line) {
   if (!product || !Number.isSafeInteger(line.qty) || line.qty < 1 || line.qty > 99) return false;
+  if (product.variantStock && typeof product.variantStock === 'object') {
+    const available = product.variantStock[variantStockKey(line.color, line.size)] ?? 0;
+    return product.colors.includes(line.color) && product.sizes.includes(line.size)
+      && line.size !== product.unavailableSize && Number(available) >= line.qty;
+  }
   return product.colors.includes(line.color) && product.sizes.includes(line.size)
     && line.size !== product.unavailableSize && (product.stock == null || product.stock >= line.qty);
+}
+export const variantStockKey = (color, size) => `${color}|${size}`;
+export function availableVariantStock(product, color, size) {
+  if (!product) return 0;
+  if (product.variantStock && typeof product.variantStock === 'object') {
+    return Number(product.variantStock[variantStockKey(color, size)] ?? 0);
+  }
+  return product.stock == null ? 99 : Number(product.stock);
 }
 export function orderPayload(lines, address, quote, currency, note = '') {
   if (!['USD', 'AED'].includes(currency)) throw new Error('Unsupported currency');

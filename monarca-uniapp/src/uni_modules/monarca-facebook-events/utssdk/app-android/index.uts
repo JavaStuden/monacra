@@ -1,0 +1,8 @@
+import { MetaPurchaseEvent, ActivateApp, IsConfigured, LogPurchase, SetConsent } from '../interface.uts'
+
+export const activateApp : ActivateApp = function() : boolean { return false }
+export const isConfigured : IsConfigured = function() : boolean { return false }
+export const logPurchase : LogPurchase = function(event : MetaPurchaseEvent) : boolean { return false }
+export const setConsent : SetConsent = function(enabled : boolean) : boolean { return !enabled }
+export function trackingStatus() : string { return 'unavailable' }
+export function requestTracking(callback : (status : string) => void) : void { callback('unavailable') }

@@ -1,0 +1,11 @@
+export type MetaPurchaseEvent = {
+  amount: number
+  currency: string
+}
+
+export type ActivateApp = () => boolean
+export type LogPurchase = (event: MetaPurchaseEvent) => boolean
+export type SetConsent = (enabled: boolean) => boolean
+export type IsConfigured = () => boolean
+export type TrackingStatus = () => string
+export type RequestTracking = (callback: (status: string) => void) => void

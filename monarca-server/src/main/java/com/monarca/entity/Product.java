@@ -2,6 +2,7 @@ package com.monarca.entity;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import com.fasterxml.jackson.annotation.JsonSetter;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
@@ -90,6 +91,14 @@ public class Product {
 
     private Integer stock;
 
+    @Convert(converter = ProductVariantStockConverter.class)
+    @Column(length = 32000)
+    private Map<String, Integer> variantStock;
+
+    @Transient
+    @JsonIgnore
+    private boolean variantStockProvided;
+
     @Column(length = 50)
     private String fulfillment; // in_stock or preorder
 
@@ -103,6 +112,25 @@ public class Product {
 
     @Column(length = 500)
     private String keywords;
+
+    @Column(length = 20)
+    private String supplierPlatform;
+
+    @Column(length = 2048)
+    private String supplierUrl;
+
+    @Column(length = 200)
+    private String supplierName;
+
+    @Column(precision = 10, scale = 2)
+    private BigDecimal supplierPriceCny;
+
+    @Column(length = 2000)
+    private String supplierNotes;
+
+    @Transient
+    @JsonIgnore
+    private boolean supplierFieldsProvided;
 
     public Product() {}
 
@@ -198,6 +226,18 @@ public class Product {
     public Integer getStock() { return stock; }
     public void setStock(Integer stock) { this.stock = stock; }
 
+    public Map<String, Integer> getVariantStock() {
+        return variantStock;
+    }
+
+    public void setVariantStock(Map<String, Integer> variantStock) {
+        variantStockProvided = true;
+        this.variantStock = variantStock == null ? null : new LinkedHashMap<>(variantStock);
+    }
+
+    @JsonIgnore
+    public boolean isVariantStockProvided() { return variantStockProvided; }
+
     public String getFulfillment() { return fulfillment; }
     public void setFulfillment(String fulfillment) { this.fulfillment = fulfillment; }
 
@@ -212,4 +252,27 @@ public class Product {
 
     public String getKeywords() { return keywords; }
     public void setKeywords(String keywords) { this.keywords = keywords; }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public String getSupplierPlatform() { return supplierPlatform; }
+    public void setSupplierPlatform(String supplierPlatform) { supplierFieldsProvided = true; this.supplierPlatform = supplierPlatform; }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public String getSupplierUrl() { return supplierUrl; }
+    public void setSupplierUrl(String supplierUrl) { supplierFieldsProvided = true; this.supplierUrl = supplierUrl; }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public String getSupplierName() { return supplierName; }
+    public void setSupplierName(String supplierName) { supplierFieldsProvided = true; this.supplierName = supplierName; }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public BigDecimal getSupplierPriceCny() { return supplierPriceCny; }
+    public void setSupplierPriceCny(BigDecimal supplierPriceCny) { supplierFieldsProvided = true; this.supplierPriceCny = supplierPriceCny; }
+
+    @JsonProperty(access = JsonProperty.Access.WRITE_ONLY)
+    public String getSupplierNotes() { return supplierNotes; }
+    public void setSupplierNotes(String supplierNotes) { supplierFieldsProvided = true; this.supplierNotes = supplierNotes; }
+
+    @JsonIgnore
+    public boolean isSupplierFieldsProvided() { return supplierFieldsProvided; }
 }

@@ -19,6 +19,8 @@ To review the purchase flow, add a product to the bag, enter an Iraqi delivery a
 
 The app connects to the public Monarca HTTPS service and does not discover or connect to devices on the local Wi-Fi network. If iOS displays its first-use network-access prompt, either “Wi-Fi & Cellular Data” or “Wi-Fi Only” is sufficient. The app does not add a custom network-permission prompt.
 
+Meta ad measurement is optional and off by default. On iPhone, open Account → Settings → Meta ad measurement → Turn on sharing with Meta. If tracking permission is undetermined and iOS permits a request, the system presents the App Tracking Transparency prompt. Shopping works with either choice. Only after both opt-ins does Monarca initialize the Facebook SDK to measure app opens and confirmed purchases. IDFA collection is disabled. You can turn sharing off in the same settings screen.
+
 The app does not contain a review-only mode, hidden catalog, simulated payment, fabricated order, fixed verification code, automatic customer-support conversation, or photo-search feature that is unavailable to customers.
 
 Support: https://itsmonarca.com/support.html#english

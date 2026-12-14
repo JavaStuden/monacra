@@ -25,6 +25,19 @@ const forbidden = [
   ['unreleased photo search', /chooseImage|NSCameraUsageDescription|NSPhotoLibraryUsageDescription|pages\/photo|photoSearch/]
 ];
 const failures = [];
+const metaDir = path.join(sourceRoot, 'uni_modules/monarca-facebook-events/utssdk/app-ios');
+const metaPlist = fs.readFileSync(path.join(metaDir, 'info.plist'), 'utf8');
+const metaConfig = JSON.parse(fs.readFileSync(path.join(metaDir, 'config.json'), 'utf8'));
+if (!metaConfig.frameworks?.includes('AppTrackingTransparency.framework') ||
+    !/<key>NSUserTrackingUsageDescription<\/key>\s*<string>[^<]*Meta[^<]*<\/string>/.test(metaPlist)) {
+  failures.push('Missing iOS ATT framework or purpose string');
+}
+if (!/<key>FacebookAutoLogAppEventsEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+    !/<key>FacebookAdvertiserIDCollectionEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+    manifest['app-plus']?.distribute?.ios?.idfa !== false) {
+  failures.push('Automatic Meta events and IDFA collection must stay off');
+}
+if (metaPlist.includes('FacebookClientToken')) failures.push('Keep the client token out of the source plugin plist');
 for (const file of sourceFiles) {
   const text = fs.readFileSync(file, 'utf8');
   for (const [label, pattern] of forbidden) {

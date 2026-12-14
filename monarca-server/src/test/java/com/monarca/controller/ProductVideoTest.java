@@ -95,7 +95,7 @@ class ProductVideoTest {
         long count=products.count(); long fileCount;
         try(var paths=Files.list(directory)){fileCount=paths.count();}
         mvc.perform(multipart("/api/admin/products").file(product(null)).file(clip(mp4())))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         assertEquals(count,products.count());
         try(var paths=Files.list(directory)){assertEquals(fileCount,paths.count());}
     }

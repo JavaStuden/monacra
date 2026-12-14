@@ -16,17 +16,17 @@
           <view class="home-source-tabs">
             <button :class="{ active: homeSource === 'all' }" @click="selectSource('all')">
               <text class="home-source-label">{{ t('all') }}</text>
-              <text class="home-source-count">{{ formatCount(allDepartmentProducts.length) }}</text>
+              <text class="home-source-count ltr">{{ formatCount(allDepartmentProducts.length) }}</text>
             </button>
             <button :class="{ active: homeSource === 'iraq' }" @click="selectSource('iraq')">
               <LineIcon name="box" :size="15" />
               <text class="home-source-label">{{ t('readySource') }}</text>
-              <text class="home-source-count">{{ formatCount(iraqCount) }}</text>
+              <text class="home-source-count ltr">{{ formatCount(iraqCount) }}</text>
             </button>
             <button :class="{ active: homeSource === 'china' }" @click="selectSource('china')">
               <LineIcon name="globe" :size="15" />
               <text class="home-source-label">{{ t('intlSource') }}</text>
-              <text class="home-source-count">{{ formatCount(chinaCount) }}</text>
+              <text class="home-source-count ltr">{{ formatCount(chinaCount) }}</text>
             </button>
           </view>
         </view>
@@ -48,11 +48,11 @@
         <template v-else>
           <view class="product-grid"><ProductCard v-for="p in visibleProducts" :key="p.id" :product="p" /></view>
           <view v-if="remainingCount > 0" class="home-feed-more home-feed-sentinel">
-            <button class="secondary home-load-more-btn" @click="loadMore">{{ t('loadMore') }} ({{ formatCount(remainingCount) }})</button>
+            <button class="secondary home-load-more-btn" @click="loadMore">{{ t('loadMore') }} (<text class="ltr">{{ formatCount(remainingCount) }}</text>)</button>
           </view>
           <view v-else class="home-feed-end">
             <LineIcon name="check" :size="15" />
-            <text>{{ t('allLoaded') }} · {{ formatCount(filteredProducts.length) }} {{ t('pieces') }}</text>
+            <text>{{ t('allLoaded') }} · <text class="ltr">{{ formatCount(filteredProducts.length) }}</text> {{ t('pieces') }}</text>
           </view>
         </template>
       </template>

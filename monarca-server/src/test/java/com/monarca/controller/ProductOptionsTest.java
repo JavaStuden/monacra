@@ -58,6 +58,47 @@ class ProductOptionsTest {
                 .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(200)).andExpect(jsonPath("$.data.total").value(120));
         assertFalse(products.findById(id).orElseThrow().getSizes().contains("XS"));
     }
+    @Test void tracksInventoryByColourAndSizeAndRejectsCombinedOverselling() throws Exception {
+        var product=fields(null);product.put("colors","red,blue");product.put("sizes","S,M");
+        product.put("variantStock",Map.of("red|S",2,"red|M",1,"blue|S",4,"blue|M",0));
+        var saved=save(product);long id=saved.path("id").asLong();
+        assertEquals(7,saved.path("stock").asInt());
+        assertEquals(2,saved.path("variantStock").path("red|S").asInt());
+        mvc.perform(get("/api/v1/products/"+id)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.variantStock['red|S']").value(2));
+        var validQuote=Map.of("items",List.of(Map.of("productId",id,"color","red","size","S","qty",2)));
+        mvc.perform(post("/api/v1/checkout/quote").contentType("application/json").content(json.writeValueAsBytes(validQuote)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.subtotal").value(240));
+        var oversold=Map.of("items",List.of(
+                Map.of("productId",id,"color","red","size","S","qty",2),
+                Map.of("productId",id,"color","red","size","S","qty",1)));
+        mvc.perform(post("/api/v1/checkout/quote").contentType("application/json").content(json.writeValueAsBytes(oversold)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("INSUFFICIENT_VARIANT_STOCK"));
+        var legacyEdit=fields(id);
+        assertEquals(2,save(legacyEdit).path("variantStock").path("red|S").asInt());
+    }
+    @Test void createsAndDisablesPlatformCouponsBehindTheProductAdminToken() throws Exception {
+        var product=fields(null);product.put("colors","red");product.put("sizes","M");
+        long id=save(product).path("id").asLong();
+        var coupon=Map.of("code","S10","title","Snapchat 10%","description","Snapchat campaign",
+                "discountPercent",10,"minSpend",40.00,"active",true);
+        mvc.perform(post("/api/admin/coupons").contentType("application/json").content(json.writeValueAsBytes(coupon)))
+                .andExpect(status().isUnauthorized());
+        mvc.perform(post("/api/admin/coupons").contentType("application/json").content(json.writeValueAsBytes(coupon))
+                .header("X-Product-Admin-Token","local-options-test"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.code").value("S10"));
+        var quote=Map.of("couponCode","S10","items",List.of(Map.of("productId",id,"color","red","size","M","qty",1)));
+        mvc.perform(post("/api/v1/checkout/quote").contentType("application/json").content(json.writeValueAsBytes(quote)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.appliedCoupon").value("S10"))
+                .andExpect(jsonPath("$.data.discount").value(12));
+        mvc.perform(put("/api/admin/coupons/S10/active?active=false")
+                .header("X-Product-Admin-Token","local-options-test"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.active").value(false));
+        mvc.perform(post("/api/v1/checkout/quote").contentType("application/json").content(json.writeValueAsBytes(quote)))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.data.appliedCoupon").isEmpty())
+                .andExpect(jsonPath("$.data.discount").value(0));
+    }
     @Test void persistsCustomColourMetadataAndLegacyEditorsKeepItAndTheSizes() throws Exception {
         var p=fields(null);p.put("sizes","M,4XL");p.put("colors","dark-cherry,red");
         p.put("colorOptions",List.of(Map.of("key","dark-cherry","nameAr","كرزي داكن","nameEn","Dark cherry","hex","#702b40")));
@@ -79,7 +120,7 @@ class ProductOptionsTest {
         assertNull(products.findById(id).orElseThrow().getSizeChartUrl());
     }
     @Test void rejectsInvalidOrAmbiguousChartAndStillRequiresTheAdminToken() throws Exception {
-        mvc.perform(multipart("/api/admin/products").file(part(fields(null))).file(chart())).andExpect(status().isForbidden());
+        mvc.perform(multipart("/api/admin/products").file(part(fields(null))).file(chart())).andExpect(status().isUnauthorized());
         mvc.perform(multipart("/api/admin/products").file(part(fields(null))).file(chart()).param("removeSizeChart","true")
                 .header("X-Product-Admin-Token","local-options-test")).andExpect(jsonPath("$.message").value("INVALID_SIZE_CHART"));
         mvc.perform(multipart("/api/admin/products").file(part(fields(null)))
@@ -117,12 +158,12 @@ class ProductOptionsTest {
 
     @Test @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void categoryTemplatesAreEditableProtectedAndApplyOnlyToNewProducts() throws Exception {
-        mvc.perform(get("/api/admin/category-size-templates")).andExpect(status().isOk())
+        mvc.perform(get("/api/admin/category-size-templates").header("X-Product-Admin-Token", "local-options-test")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.clothes").value("XS,S,M,L,XL,2XL,3XL,4XL"))
                 .andExpect(jsonPath("$.data.shoes").value("36,37,38,39,40,41,42,43"));
         Map<String,String> templates=Map.of("clothes","S,M,L,XL,2XL,4XL", "shoes","35,36,37,38,39,40,41,42,43,44", "bags","Small,Medium,Large", "accessories","One size,Adjustable");
         mvc.perform(post("/api/admin/category-size-templates").contentType("application/json").content(json.writeValueAsBytes(templates)))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/category-size-templates").contentType("application/json").content(json.writeValueAsBytes(templates))
                 .header("X-Product-Admin-Token","local-options-test")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.shoes").value("35,36,37,38,39,40,41,42,43,44"));
@@ -141,14 +182,15 @@ class ProductOptionsTest {
         var invalid=new LinkedHashMap<String,String>(Map.of("clothes","S,,XL","shoes","35,36","bags","One size","accessories","One size"));
         mvc.perform(post("/api/admin/category-size-templates").contentType("application/json").content(json.writeValueAsBytes(invalid))
                 .header("X-Product-Admin-Token","local-options-test")).andExpect(jsonPath("$.message").value("INVALID_CATEGORY_SIZE_TEMPLATES"));
-        mvc.perform(get("/api/admin/category-size-templates")).andExpect(jsonPath("$.data.clothes").value("XS,S,M,L,XL,2XL,3XL,4XL"));
+        mvc.perform(get("/api/admin/category-size-templates").header("X-Product-Admin-Token", "local-options-test"))
+                .andExpect(jsonPath("$.data.clothes").value("XS,S,M,L,XL,2XL,3XL,4XL"));
     }
 
     @Test @DirtiesContext(methodMode = DirtiesContext.MethodMode.AFTER_METHOD)
     void customCategoriesAreLocalizedPublicAndSupplyDefaultsToNewProducts() throws Exception {
         var custom = Map.of("id", "abayas", "nameAr", "عبايات", "nameEn", "Abayas", "sizes", "S,M,L,XL,2XL", "active", true);
         mvc.perform(post("/api/admin/categories").contentType("application/json").content(json.writeValueAsBytes(List.of(custom))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
         mvc.perform(post("/api/admin/categories").contentType("application/json").content(json.writeValueAsBytes(List.of(custom)))
                 .header("X-Product-Admin-Token", "local-options-test"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].id").value("abayas"));

@@ -2,12 +2,16 @@ package com.monarca.controller.admin;
 
 import com.monarca.common.R;
 import com.monarca.dto.AdminDashboardDTO;
+import com.monarca.dto.AdminProductResponse;
+import com.monarca.dto.AdminSupplierOrderLine;
 import com.monarca.dto.ProductCategoryDTO;
 import com.monarca.entity.AppConfig;
+import com.monarca.entity.Coupon;
 import com.monarca.entity.Order;
 import com.monarca.entity.Product;
 import com.monarca.entity.ReturnRequest;
 import com.monarca.repository.AppConfigRepository;
+import com.monarca.repository.CouponRepository;
 import com.monarca.repository.OrderRepository;
 import com.monarca.repository.ProductRepository;
 import com.monarca.repository.ReturnRequestRepository;
@@ -15,7 +19,10 @@ import com.monarca.service.ProductImageStorage;
 import com.monarca.service.ProductVideoStorage;
 import com.monarca.service.ProductService;
 import com.monarca.service.ProductOptions;
+import com.monarca.service.ProductStock;
 import com.monarca.service.CatalogCategoryService;
+import com.monarca.service.AdminAuthService;
+import jakarta.servlet.http.HttpServletRequest;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +33,8 @@ import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.io.IOException;
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
@@ -45,17 +54,20 @@ import java.util.Set;
 @Tag(name = "Admin Management API", description = "Backoffice Store & Fulfillment Management")
 public class AdminController {
 
-    private static final int MAX_PRODUCT_IMAGES = 6;
+    private static final int MAX_PRODUCT_IMAGES = 10;
     private static final String NEW_IMAGE = "new";
+    private static final Set<String> SUPPLIER_PLATFORMS = Set.of("1688", "taobao", "pinduoduo", "other");
     private final ProductRepository productRepository;
     private final ProductService productService;
     private final CatalogCategoryService categoryService;
     private final OrderRepository orderRepository;
     private final ReturnRequestRepository returnRequestRepository;
     private final AppConfigRepository appConfigRepository;
+    private final CouponRepository couponRepository;
     private final ProductImageStorage productImages;
     private final ProductVideoStorage productVideos;
     private final String productAdminToken;
+    private final AdminAuthService adminAuth;
 
     public AdminController(ProductRepository productRepository,
                            ProductService productService,
@@ -63,8 +75,10 @@ public class AdminController {
                            OrderRepository orderRepository,
                            ReturnRequestRepository returnRequestRepository,
                            AppConfigRepository appConfigRepository,
+                           CouponRepository couponRepository,
                            ProductImageStorage productImages,
                            ProductVideoStorage productVideos,
+                           AdminAuthService adminAuth,
                            @Value("${monarca.security.product-admin-token}") String productAdminToken) {
         this.productRepository = productRepository;
         this.productService = productService;
@@ -72,8 +86,10 @@ public class AdminController {
         this.orderRepository = orderRepository;
         this.returnRequestRepository = returnRequestRepository;
         this.appConfigRepository = appConfigRepository;
+        this.couponRepository = couponRepository;
         this.productImages = productImages;
         this.productVideos = productVideos;
+        this.adminAuth = adminAuth;
         this.productAdminToken = productAdminToken;
     }
 
@@ -118,19 +134,20 @@ public class AdminController {
 
     @GetMapping("/products")
     @Operation(summary = "List All Products for Admin")
-    public R<List<Product>> getProducts() {
-        return R.ok(productService.getAll());
+    public R<List<AdminProductResponse>> getProducts() {
+        return R.ok(productService.getAll().stream().map(AdminProductResponse::new).toList());
     }
 
     @PostMapping(value = "/products", consumes = MediaType.APPLICATION_JSON_VALUE)
-    public R<Product> saveProduct(@RequestBody Product fields,
-                                  @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        return saveProduct(fields, null, null, null, null, null, false, null, false, token);
+    public R<AdminProductResponse> saveProduct(@RequestBody Product fields,
+                                  @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+                                  HttpServletRequest request) {
+        return saveProduct(fields, null, null, null, null, null, false, null, false, token, request);
     }
 
     @PostMapping(value = "/products", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @Operation(summary = "Save a product and its ordered JPG or PNG gallery")
-    public R<Product> saveProduct(@RequestPart("product") Product fields,
+    public R<AdminProductResponse> saveProduct(@RequestPart("product") Product fields,
                                   @RequestPart(value = "image", required = false) MultipartFile image,
                                   @RequestPart(value = "images", required = false) List<MultipartFile> images,
                                   @RequestPart(value = "imageOrder", required = false) List<String> imageOrder,
@@ -139,12 +156,23 @@ public class AdminController {
                                   @RequestParam(value = "removeVideo", defaultValue = "false") boolean removeVideo,
                                   @RequestPart(value = "sizeChart", required = false) MultipartFile sizeChart,
                                   @RequestParam(value = "removeSizeChart", defaultValue = "false") boolean removeSizeChart,
-                                  @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        requireProductAdmin(token);
+                                  @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+                                  HttpServletRequest request) {
+        requireProductAdmin(token, request);
         if (video != null && removeVideo) return R.fail(400, "INVALID_PRODUCT_VIDEO");
         if (sizeChart != null && removeSizeChart) return R.fail(400, "INVALID_SIZE_CHART");
         if (fields.getGender() != null && !Set.of("women", "men", "unisex").contains(fields.getGender())) {
             return R.fail(400, "INVALID_PRODUCT_GENDER");
+        }
+        String subCategory = fields.getSubCategory() == null
+                ? null
+                : fields.getSubCategory().trim().toLowerCase(Locale.ROOT);
+        if (subCategory != null && !subCategory.isEmpty()
+                && !subCategory.matches("[a-z0-9][a-z0-9_-]{0,49}")) {
+            return R.fail(400, "INVALID_PRODUCT_SUBCATEGORY");
+        }
+        if ((fields.getId() == null || fields.isSupplierFieldsProvided()) && !validSupplierFields(fields)) {
+            return R.fail(400, "INVALID_SUPPLIER_DETAILS");
         }
         if (fields.getName() == null || fields.getName().isBlank() || fields.getName().length() > 100
                 || (fields.getEnName() != null && fields.getEnName().length() > 100)
@@ -182,14 +210,25 @@ public class AdminController {
             return R.fail(400, ex.getMessage());
         }
 
+        if (product.getId() == null || fields.isSupplierFieldsProvided()) {
+            setSupplierFields(product, fields);
+        }
+
         product.setName(fields.getName().trim());
         product.setEnName(fields.getEnName());
         product.setCategory(fields.getCategory());
+        if (fields.getSubCategory() != null || product.getId() == null) {
+            product.setSubCategory(subCategory == null || subCategory.isEmpty() ? null : subCategory);
+        }
         if (fields.getGender() != null) product.setGender(fields.getGender());
         else if (product.getId() == null) product.setGender("women");
         product.setPrice(fields.getPrice());
         product.setOldPrice(fields.getOldPrice());
-        product.setStock(fields.getStock());
+        if (fields.isVariantStockProvided() && fields.getVariantStock() == null) {
+            product.setStock(fields.getStock());
+        } else if (!ProductStock.hasVariantStock(product)) {
+            product.setStock(fields.getStock());
+        }
         product.setBadge(fields.getBadge());
         product.setFulfillmentSource(international ? "china" : "iraq");
         product.setFulfillment(international ? "preorder" : "in_stock");
@@ -216,7 +255,7 @@ public class AdminController {
             } else if (removeSizeChart) {
                 product.setSizeChartUrl(null);
             }
-            return R.ok(productRepository.saveAndFlush(product));
+            return R.ok(new AdminProductResponse(productRepository.saveAndFlush(product)));
         } catch (IllegalArgumentException ex) {
             discardUploads(uploaded, ex);
             return R.fail(400, ex.getMessage());
@@ -253,7 +292,7 @@ public class AdminController {
             throw new IllegalArgumentException("Product image order is required.");
         }
         if (imageOrder.size() > MAX_PRODUCT_IMAGES || files.size() > MAX_PRODUCT_IMAGES) {
-            throw new IllegalArgumentException("A product can have at most 6 images.");
+            throw new IllegalArgumentException("A product can have at most " + MAX_PRODUCT_IMAGES + " images.");
         }
         int newCount = 0;
         Set<String> retained = new HashSet<>();
@@ -326,13 +365,17 @@ public class AdminController {
     @DeleteMapping("/products/{id}")
     @Operation(summary = "Delete Product")
     public R<String> deleteProduct(@PathVariable Long id,
-                                   @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        requireProductAdmin(token);
+                                   @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+                                   HttpServletRequest request) {
+        requireProductAdmin(token, request);
         productService.delete(id);
         return R.ok("Deleted successfully", null);
     }
 
-    private void requireProductAdmin(String token) {
+    private void requireProductAdmin(String token, HttpServletRequest request) {
+        if (adminAuth.isSessionAuthenticated(request)) {
+            return;
+        }
         if (productAdminToken.isBlank()) {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Product management token is not configured.");
         }
@@ -342,6 +385,43 @@ public class AdminController {
         }
     }
 
+    @GetMapping("/coupons")
+    public R<List<Coupon>> getCoupons() {
+        return R.ok(couponRepository.findAll().stream()
+                .sorted(java.util.Comparator.comparing(Coupon::getCode))
+                .toList());
+    }
+
+    @PostMapping("/coupons")
+    public R<Coupon> saveCoupon(@RequestBody Coupon fields,
+                                @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+                                HttpServletRequest request) {
+        requireProductAdmin(token, request);
+        if (fields == null || fields.getCode() == null || !fields.getCode().trim().matches("[A-Za-z0-9_-]{2,50}")
+                || fields.getTitle() == null || fields.getTitle().isBlank() || fields.getTitle().length() > 100
+                || fields.getDescription() != null && fields.getDescription().length() > 200
+                || fields.getDiscountPercent() == null || fields.getDiscountPercent() < 1 || fields.getDiscountPercent() > 90
+                || fields.getMinSpend() == null || fields.getMinSpend().signum() < 0
+                || fields.getMinSpend().scale() > 2
+                || fields.getExpiresAt() != null && !fields.getExpiresAt().isAfter(LocalDateTime.now())) {
+            return R.fail(400, "INVALID_COUPON");
+        }
+        fields.setCode(fields.getCode().trim().toUpperCase(Locale.ROOT));
+        if (fields.getActive() == null) fields.setActive(true);
+        return R.ok(couponRepository.save(fields));
+    }
+
+    @PutMapping("/coupons/{code}/active")
+    public R<Coupon> setCouponActive(@PathVariable String code, @RequestParam boolean active,
+                                     @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+                                     HttpServletRequest request) {
+        requireProductAdmin(token, request);
+        Coupon coupon = couponRepository.findById(code.trim().toUpperCase(Locale.ROOT)).orElse(null);
+        if (coupon == null) return R.fail(404, "COUPON_NOT_FOUND");
+        coupon.setActive(active);
+        return R.ok(couponRepository.save(coupon));
+    }
+
     @GetMapping("/orders")
     @Operation(summary = "List All Orders with Optional Status Filter")
     public R<List<Order>> getOrders(@RequestParam(required = false) String status) {
@@ -349,6 +429,60 @@ public class AdminController {
             return R.ok(orderRepository.findByStatusOrderByCreatedAtDesc(status));
         }
         return R.ok(orderRepository.findAllByOrderByCreatedAtDesc());
+    }
+
+    @GetMapping("/orders/{id}/supplier-items")
+    @Operation(summary = "Get private supplier details for each order item")
+    public R<List<AdminSupplierOrderLine>> getOrderSupplierItems(@PathVariable String id) {
+        Order order = orderRepository.findById(id).orElse(null);
+        if (order == null) return R.fail(404, "Order not found");
+        Map<Long, Product> products = new HashMap<>();
+        for (Product product : productRepository.findAllById(
+                order.getItems().stream().map(item -> item.getProductId()).filter(java.util.Objects::nonNull).distinct().toList())) {
+            products.put(product.getId(), product);
+        }
+        return R.ok(order.getItems().stream()
+                .map(item -> AdminSupplierOrderLine.from(item, products.get(item.getProductId())))
+                .toList());
+    }
+
+    private boolean validSupplierFields(Product fields) {
+        String platform = clean(fields.getSupplierPlatform());
+        String url = clean(fields.getSupplierUrl());
+        String name = clean(fields.getSupplierName());
+        String notes = clean(fields.getSupplierNotes());
+        BigDecimal price = fields.getSupplierPriceCny();
+        boolean anySupplierData = url != null || name != null || notes != null || price != null;
+        if (platform != null && !SUPPLIER_PLATFORMS.contains(platform)) return false;
+        if (anySupplierData && platform == null) return false;
+        if (url != null && !validSupplierUrl(url)) return false;
+        if (name != null && name.length() > 200) return false;
+        if (notes != null && notes.length() > 2000) return false;
+        return price == null || price.signum() >= 0 && price.scale() <= 2 && price.precision() <= 10;
+    }
+
+    private void setSupplierFields(Product product, Product fields) {
+        product.setSupplierPlatform(clean(fields.getSupplierPlatform()));
+        product.setSupplierUrl(clean(fields.getSupplierUrl()));
+        product.setSupplierName(clean(fields.getSupplierName()));
+        product.setSupplierPriceCny(fields.getSupplierPriceCny());
+        product.setSupplierNotes(clean(fields.getSupplierNotes()));
+    }
+
+    private boolean validSupplierUrl(String value) {
+        if (value.length() > 2048 || value.chars().anyMatch(Character::isISOControl)) return false;
+        try {
+            URI uri = new URI(value);
+            return ("https".equalsIgnoreCase(uri.getScheme()) || "http".equalsIgnoreCase(uri.getScheme()))
+                    && uri.getHost() != null && !uri.getHost().isBlank() && uri.getUserInfo() == null;
+        } catch (URISyntaxException exception) {
+            return false;
+        }
+    }
+
+    private String clean(String value) {
+        if (value == null || value.isBlank()) return null;
+        return value.trim();
     }
 
     @PutMapping("/orders/{id}/status")
@@ -414,8 +548,9 @@ public class AdminController {
     @PostMapping("/categories")
     @Operation(summary = "Create or update a product category")
     public R<List<ProductCategoryDTO>> saveCategory(@RequestBody List<ProductCategoryDTO> categories,
-            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        requireProductAdmin(token);
+            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+            HttpServletRequest request) {
+        requireProductAdmin(token, request);
         if (categories == null || categories.isEmpty() || categories.size() > 40 || categories.stream().anyMatch(java.util.Objects::isNull)
                 || categories.stream().map(ProductCategoryDTO::id).distinct().count() != categories.size()
                 || categories.stream().anyMatch(category -> category == null || !CatalogCategoryService.validId(category.id())
@@ -432,8 +567,9 @@ public class AdminController {
     @DeleteMapping("/categories/{id}")
     @Operation(summary = "Delete an unused custom product category")
     public R<String> deleteCategory(@PathVariable String id,
-            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        requireProductAdmin(token);
+            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+            HttpServletRequest request) {
+        requireProductAdmin(token, request);
         try { categoryService.delete(id); return R.ok("Category deleted", null); }
         catch (IllegalArgumentException exception) { return R.fail(400, exception.getMessage()); }
         catch (IllegalStateException exception) { return R.fail(409, exception.getMessage()); }
@@ -451,8 +587,9 @@ public class AdminController {
     @Operation(summary = "Save reusable size presets for product categories")
     @org.springframework.transaction.annotation.Transactional
     public R<Map<String, String>> saveCategorySizeTemplates(@RequestBody Map<String, String> submitted,
-            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token) {
-        requireProductAdmin(token);
+            @RequestHeader(value = "X-Product-Admin-Token", required = false) String token,
+            HttpServletRequest request) {
+        requireProductAdmin(token, request);
         Set<String> categoryIds = categoryService.getAll().stream().map(ProductCategoryDTO::id).collect(java.util.stream.Collectors.toSet());
         if (submitted == null || !categoryIds.equals(submitted.keySet())) return R.fail(400, "INVALID_CATEGORY_SIZE_TEMPLATES");
         Map<String, String> clean = new LinkedHashMap<>();

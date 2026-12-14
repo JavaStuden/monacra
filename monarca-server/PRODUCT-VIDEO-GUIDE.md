@@ -17,7 +17,7 @@
 - 视频保存在后端工作目录下 `./data/product-videos/`，可用 `monarca.product-videos.directory` 覆盖；文件使用随机 UUID 名称。接口为 `/api/v1/product-videos/{uuid}.mp4`，提供 `video/mp4`、公开缓存和字节范围读取，支持视频拖动和 Safari 的分段请求。
 - 服务端验证 MP4 容器头、完整顶层区块和 `moov`/`mdat`，不依赖上传者提供的扩展名和 MIME。不会自动转码，也不保证所有 MP4 编码都能被所有手机播放；优先导出 H.264。
 - 替换或移除时保留旧视频文件，避免已经打开的页面和缓存失效；失败的新上传会清理。若以后清理存储，应只清理无商品引用的旧视频，并先备份。
-- 单文件请求上限改为 20 MB，整次请求 52 MB；图片仍单独限制为每张 5 MB、最多 6 张。Nginx 上传请求上限对应改为 52m。
+- 单个视频上限为 20 MB，每件商品最多 10 张图片，每张上限为 5 MB。整次请求上限为 78 MB，Nginx 的 /api/admin/products 上传限制为 78m。
 - uni-app 已启用 `VideoPlayer`，小窗位于图片 swiper 外，使用 `cover-view` 显示按钮；打开完整图片图库或离开页面时暂停视频。原生播放器需要在新安装包内验证。参考 [DCloud 视频组件文档](https://uniapp.dcloud.net.cn/component/video.html)。
 
 ## 发布与验证记录

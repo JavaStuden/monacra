@@ -17,13 +17,13 @@ export const state = reactive({
   cart: Array.isArray(saved.cart) ? saved.cart : [], wish: Array.isArray(saved.wish) ? saved.wish : [],
   addresses: Array.isArray(saved.addresses) ? saved.addresses : [], selectedAddressId: saved.selectedAddressId || '',
   orders: Array.isArray(saved.orders) ? saved.orders : [], pending: saved.pending || {},
-  returns: Array.isArray(saved.returns) ? saved.returns : [], products: [], categories: defaultCategories.map(category => ({ ...category })), loading: false, catalogError: '',
+  returns: Array.isArray(saved.returns) ? saved.returns : [], searchHistory: Array.isArray(saved.searchHistory) ? saved.searchHistory.filter(item => typeof item === 'string' && item.trim()).slice(0, 8) : [], products: [], categories: defaultCategories.map(category => ({ ...category })), loading: false, catalogError: '',
   storageError: ''
 });
 export function persist() {
   try {
-    const { language, department, cart, wish, addresses, selectedAddressId, orders, pending, returns } = state;
-    uni.setStorageSync(STORAGE_KEY, JSON.parse(JSON.stringify({ language, department, cart, wish, addresses, selectedAddressId, orders, pending, returns })));
+    const { language, department, cart, wish, addresses, selectedAddressId, orders, pending, returns, searchHistory } = state;
+    uni.setStorageSync(STORAGE_KEY, JSON.parse(JSON.stringify({ language, department, cart, wish, addresses, selectedAddressId, orders, pending, returns, searchHistory })));
     state.storageError = '';
   } catch { state.storageError = 'STORAGE_UNAVAILABLE'; throw new Error('STORAGE_UNAVAILABLE'); }
 }
@@ -45,6 +45,16 @@ export function addCart(line) {
   persist();
 }
 export function toggleWish(id) { state.wish = state.wish.includes(id) ? state.wish.filter(x => x !== id) : [...state.wish, id]; persist(); }
+export function addSearchHistory(term) {
+  const cleaned = String(term || '').trim().slice(0, 80);
+  if (!cleaned) return;
+  state.searchHistory = [cleaned, ...state.searchHistory.filter(item => item.toLowerCase() !== cleaned.toLowerCase())].slice(0, 8);
+  try { persist(); } catch {}
+}
+export function clearSearchHistory() {
+  state.searchHistory = [];
+  try { persist(); } catch {}
+}
 export function saveOrder(order) {
   const existing = state.orders.find(x => x.id === order.id);
   if (existing) Object.assign(existing, order); else state.orders.unshift(order);

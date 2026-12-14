@@ -13,6 +13,7 @@ import org.springframework.stereotype.Service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.*;
+import java.time.LocalDateTime;
 
 @Service
 public class FulfillmentService {
@@ -54,11 +55,34 @@ public class FulfillmentService {
         long chinaWeightGrams = 0;
         int iraqCount = 0;
         int chinaCount = 0;
+        Map<String, Integer> requestedStock = new HashMap<>();
 
         for (CartLineDTO line : items) {
             Product p = productRepository.findByIdAndDeletedAtIsNull(line.getProductId())
                     .orElseThrow(() -> new IllegalArgumentException("Product not found: " + line.getProductId()));
-            int qty = line.getQty() != null && line.getQty() > 0 ? line.getQty() : 1;
+            int qty = line.getQty() == null ? 1 : line.getQty();
+            if (qty < 1 || qty > 99) throw new IllegalArgumentException("INVALID_QUANTITY");
+            boolean hasOptionCatalog = p.getColors() != null && p.getSizes() != null;
+            if (hasOptionCatalog && (line.getColor() == null || line.getSize() == null
+                    || !csv(p.getColors()).contains(line.getColor())
+                    || !csv(p.getSizes()).contains(line.getSize())
+                    || line.getSize().equals(p.getUnavailableSize()))) {
+                throw new IllegalArgumentException("INVALID_PRODUCT_VARIANT");
+            }
+            if (ProductStock.hasVariantStock(p)) {
+                String key = p.getId() + "|" + ProductStock.key(line.getColor(), line.getSize());
+                int totalRequested = requestedStock.merge(key, qty, Integer::sum);
+                Integer available = ProductStock.available(p, line.getColor(), line.getSize());
+                if (available != null && available < totalRequested) {
+                    throw new IllegalArgumentException("INSUFFICIENT_VARIANT_STOCK");
+                }
+            } else if (p.getStock() != null) {
+                String key = String.valueOf(p.getId());
+                int totalRequested = requestedStock.merge(key, qty, Integer::sum);
+                if (p.getStock() < totalRequested) {
+                    throw new IllegalArgumentException("INSUFFICIENT_STOCK");
+                }
+            }
             BigDecimal linePrice = p.getPrice().multiply(BigDecimal.valueOf(qty));
             subtotal = subtotal.add(linePrice);
 
@@ -86,7 +110,9 @@ public class FulfillmentService {
             Optional<Coupon> opt = couponRepository.findByCodeAndActiveTrue(code);
             if (opt.isPresent()) {
                 Coupon c = opt.get();
-                if (subtotal.compareTo(c.getMinSpend()) >= 0) {
+                if (Boolean.TRUE.equals(c.getActive())
+                        && (c.getExpiresAt() == null || c.getExpiresAt().isAfter(LocalDateTime.now()))
+                        && subtotal.compareTo(c.getMinSpend()) >= 0) {
                     discount = subtotal.multiply(BigDecimal.valueOf(c.getDiscountPercent()))
                             .divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
                     appliedCoupon = c.getCode();
@@ -137,5 +163,10 @@ public class FulfillmentService {
         response.setCodReason("الدفع الإلكتروني بالبطاقة مطلوب.");
 
         return response;
+    }
+
+    private static List<String> csv(String value) {
+        if (value == null || value.isBlank()) return List.of();
+        return Arrays.stream(value.split(",")).map(String::trim).filter(s -> !s.isEmpty()).toList();
     }
 }

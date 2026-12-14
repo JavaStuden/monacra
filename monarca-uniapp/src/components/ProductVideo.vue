@@ -1,37 +1,151 @@
 <template>
-  <view v-if="src && !suspended" class="product-video-widget">
-    <button v-if="closed" class="product-video-reopen" @click.stop="closed = false">▶ {{ text('فيديو', 'Video') }}</button>
-    <view v-else class="product-video-frame">
-      <video :id="videoId" :src="src" :poster="poster" :autoplay="autoplay" :muted="true" :loop="true" :controls="fullscreen"
-        :show-center-play-btn="false" :show-play-btn="fullscreen" :show-fullscreen-btn="fullscreen" :enable-progress-gesture="fullscreen"
-        :enable-play-gesture="false" :vslide-gesture="false" :vslide-gesture-in-fullscreen="false" :playsinline="true"
-        object-fit="cover" @fullscreenchange="fullscreen = !!$event.detail.fullScreen" @error="failed = true">
-        <cover-view v-if="!fullscreen" class="product-video-open" @click.stop="open">{{ failed ? text('تعذّر تشغيل الفيديو', 'Video unavailable') : text('▶ مشاهدة', '▶ Watch') }}</cover-view>
-        <cover-view v-if="!fullscreen" class="product-video-close" @click.stop="close">×</cover-view>
-      </video>
-    </view>
+  <view class="video-preview">
+    <button v-if="collapsed" class="video-reopen" @click.stop="$emit('open')">
+      <view class="play-triangle" />{{ text('فيديو', 'Video') }}
+    </button>
+    <template v-else>
+      <button class="video-card" :aria-label="text('مشاهدة فيديو المنتج', 'Watch product video')" @click.stop="$emit('open')">
+        <image class="video-poster" :src="poster" mode="aspectFill" />
+        <view class="muted-clip" :source="src" :change:source="preview.setSource" />
+        <view class="video-label"><view class="play-triangle" />{{ text('مشاهدة', 'Watch') }}</view>
+      </button>
+      <button class="video-dismiss" :aria-label="text('إخفاء المعاينة', 'Hide preview')" @click.stop="collapsed = true">
+        <text>×</text>
+      </button>
+    </template>
   </view>
 </template>
-<script setup>
-import { ref, computed, onBeforeUnmount, getCurrentInstance, watch } from 'vue';
-import { onHide, onShow } from '@dcloudio/uni-app';
+
+<script>
 import { text } from '../i18n.js';
-const props = defineProps({ src: String, poster: String, productId: [Number, String], suspended: Boolean });
-const closed = ref(false), fullscreen = ref(false), failed = ref(false), autoplay = ref(true);
-const instance = getCurrentInstance();
-const videoId = computed(() => 'monarca-video-' + props.productId);
-const context = () => uni.createVideoContext(videoId.value, instance.proxy);
-function close() { context().pause(); closed.value = true; }
-function open() { const player = context(); player.play(); player.requestFullScreen({ direction: 0 }); }
-function pause() { if (props.src && !closed.value) context().pause(); }
-onHide(pause); onBeforeUnmount(pause);
-onShow(() => { if (props.src && !closed.value && !props.suspended && autoplay.value) context().play(); });
-watch(() => props.suspended, value => { if (value) pause(); });
-watch(() => props.src, () => { closed.value = false; failed.value = false; fullscreen.value = false; });
-// #ifdef H5
-autoplay.value = !window.matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData;
-// #endif
+
+export default {
+  props: { src: String, poster: String },
+  emits: ['open'],
+  data() { return { collapsed: false }; },
+  methods: { text }
+};
 </script>
+
+<script module="preview" lang="renderjs">
+// Keep the muted clip inside the WebView so the whole button receives taps.
+// Only the expanded player needs a native video surface.
+export default {
+  methods: {
+    setSource(src) {
+      this.$nextTick(() => {
+        const host = this.$el?.querySelector('.muted-clip');
+        if (!host) return;
+        const old = host.querySelector('video');
+        if (old) {
+          old.pause();
+          old.removeAttribute('src');
+          old.load();
+          old.remove();
+        }
+        if (!src || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || navigator.connection?.saveData) return;
+        const clip = document.createElement('video');
+        clip.muted = true;
+        clip.defaultMuted = true;
+        clip.loop = true;
+        clip.playsInline = true;
+        clip.setAttribute('webkit-playsinline', '');
+        clip.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0';
+        clip.onplaying = () => { clip.style.opacity = '1'; };
+        clip.onerror = () => { clip.style.opacity = '0'; };
+        host.appendChild(clip);
+        clip.src = src;
+        clip.play()?.catch(() => { /* The cover and play button remain usable. */ });
+      });
+    },
+    teardown() {
+      const old = this.$el?.querySelector('.muted-clip video');
+      if (old) {
+        old.pause();
+        old.removeAttribute('src');
+        old.load();
+        old.remove();
+      }
+    }
+  },
+  beforeUnmount() {
+    this.teardown();
+  }
+};
+</script>
+
 <style scoped>
-.product-video-widget{position:absolute;right:12px;bottom:20px;width:102px;z-index:5;direction:ltr}.product-video-frame{width:102px;height:152px;border-radius:10px;overflow:hidden;box-shadow:0 3px 14px #35261d33;background:#e8dfd2}.product-video-frame video{width:102px;height:152px}.product-video-open{position:absolute;inset:0;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;box-sizing:border-box;background:transparent;color:#fff;font-size:11px;text-shadow:0 1px 3px #35261d}.product-video-close{position:absolute;right:2px;top:2px;width:30px;height:30px;line-height:28px;border-radius:15px;background:#35261dcc;color:#fff;text-align:center;font-size:25px}.product-video-reopen{margin:0;width:100%;min-height:36px;padding:7px 10px;background:#fcfaf6eb;color:#503d2d;border:1px solid #d6c5ae;border-radius:18px;font-size:11px;line-height:1.5}
+.video-preview {
+  position: absolute;
+  z-index: 5;
+  right: 12px;
+  bottom: 14px;
+  direction: ltr;
+}
+.video-preview .video-card {
+  position: relative;
+  display: block;
+  width: 78px;
+  height: 106px;
+  border-radius: 12px;
+  border: 1px solid #fff9;
+  background: #44342c;
+  overflow: hidden;
+  box-shadow: 0 3px 12px #35261d38;
+}
+.video-poster, .muted-clip, .video-label {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.video-label, .video-preview .video-reopen {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: white;
+}
+.video-label {
+  height: 42px;
+  padding-top: 12px;
+  background: linear-gradient(transparent, #1b100ce6);
+}
+.play-triangle {
+  width: 0;
+  height: 0;
+  border-style: solid;
+  border-width: 5px 0 5px 8px;
+  border-color: transparent transparent transparent currentColor;
+}
+.video-preview .video-dismiss {
+  position: absolute;
+  top: -14px;
+  right: -10px;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.video-dismiss text {
+  width: 24px;
+  height: 24px;
+  line-height: 22px;
+  text-align: center;
+  border-radius: 50%;
+  background: #231b16cc;
+  color: white;
+  font-size: 20px;
+}
+.video-preview .video-reopen {
+  min-height: 42px;
+  padding: 6px 14px;
+  background: #2b1e18d9;
+  border-radius: 24px;
+}
 </style>

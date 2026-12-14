@@ -1,4 +1,5 @@
 import { defaultColorOptions } from './core/product-options.js';
+import { iqdReferenceAmount } from './core/commerce.js';
 import { state } from './store.js';
 const dictionary = {
   women: ['للنساء', 'Women'], men: ['للرجال', 'Men'], chooseDepartment: ['اختيار المجموعة', 'Choose a department'],
@@ -28,13 +29,25 @@ const dictionary = {
   hero: ['تفاصيل بسيطة، أناقة تدوم.', 'Small details. Lasting style.'], heroNote: ['قطع مختارة بعناية، تصلك إلى العراق.', 'Considered pieces, delivered across Iraq.'],
   search: ['ابحثي عن قطعة', 'Find your next piece'], all: ['الكل', 'All'], clothes: ['ملابس', 'Clothing'], shoes: ['أحذية', 'Shoes'], bags: ['حقائب', 'Bags'], accessories: ['إكسسوارات', 'Accessories'],
   sort: ['الترتيب', 'Sort'], newest: ['الأحدث', 'Newest'], priceLow: ['السعر: الأقل أولاً', 'Price: low to high'], priceHigh: ['السعر: الأعلى أولاً', 'Price: high to low'],
+  filters: ['الفلاتر', 'Filters'], clearFilters: ['مسح الفلاتر', 'Clear filters'], resetAll: ['مسح الكل', 'Clear all'], minPrice: ['أقل سعر (USD)', 'Min price (USD)'], maxPrice: ['أعلى سعر (USD)', 'Max price (USD)'], priceRange: ['نطاق السعر (USD)', 'Price range (USD)'], anySize: ['كل المقاسات', 'Any size'], anyColor: ['كل الألوان', 'Any colour'], priceRangeInvalid: ['تحققي من نطاق السعر', 'Check the price range'],
+  inStockOnly: ['المتوفر فقط', 'In stock only'], subcategory: ['الفئة الفرعية', 'Subcategory'], sourceLabel: ['التوريد', 'Fulfilment'], applyFilters: ['عرض النتائج', 'Show results'],
+  recentSearches: ['عمليات البحث الأخيرة', 'Recent searches'], popularSearches: ['بحث سريع', 'Quick searches'], matchingPieces: ['قطع مطابقة', 'Matching pieces'], clearHistory: ['مسح', 'Clear'],
+  noFilterResults: ['لا توجد قطع مطابقة للفلاتر', 'No pieces match your filters'], noFilterResultsNote: ['جرّبي إزالة أحد الفلاتر أو توسيع نطاق السعر.', 'Try removing a filter or widening your price range.'],
+  priceUnder50: ['حتى 50 USD', 'Up to 50 USD'], price50to100: ['50 – 100 USD', '50 – 100 USD'], priceOver100: ['100+ USD', '100+ USD'],
+  priceFromPrefix: ['من', 'From'], priceToPrefix: ['حتى', 'Up to'],
+  't-shirts': ['تيشيرتات', 'T-shirts'], shirts: ['قمصان', 'Shirts'], blouses: ['بلوزات', 'Blouses'], shorts: ['شورتات', 'Shorts'], 'pants-jeans': ['بناطيل / جينز', 'Pants / Jeans'], trousers: ['بناطيل', 'Trousers'], 'jackets-coats': ['جاكيتات ومعاطف', 'Jackets / Coats'], jackets: ['جاكيتات', 'Jackets'], coats: ['معاطف', 'Coats'], dresses: ['فساتين', 'Dresses'], sets: ['أطقم', 'Sets'], knitwear: ['ملابس محبوكة', 'Knitwear'], hoodies: ['هوديز', 'Hoodies'],
+  sneakers: ['أحذية رياضية', 'Sneakers'], heels: ['كعب عالٍ', 'Heels'], flats: ['أحذية مسطحة', 'Flats'], boots: ['بوت', 'Boots'], 'sandals-slippers': ['صنادل / شباشب', 'Sandals / Slippers'],
+  handbags: ['حقائب يد', 'Handbags'], 'shoulder-bags': ['حقائب كتف', 'Shoulder bags'], tophandle: ['حقائب بمقبض علوي', 'Top-handle bags'], shoulder: ['حقائب كتف', 'Shoulder bags'], crossbody: ['حقائب كروس', 'Crossbody'], backpacks: ['حقائب ظهر', 'Backpacks'], wallets: ['محافظ', 'Wallets'], earrings: ['أقراط', 'Earrings'], jewelry: ['مجوهرات', 'Jewellery'],
   loading: ['جارٍ التحميل…', 'Loading…'], retry: ['حاولي مجدداً', 'Try again'], network: ['تعذّر الاتصال. تحققي من الإنترنت.', 'Could not connect. Check your connection.'], networkWifiNote: ['تعذر الوصول عبر شبكة الواي فاي الحالية. تأكدي من اتصالها بالإنترنت. إذا طلب iPhone إذن الشبكة، اختاري «الواي فاي والبيانات الخلوية» أو «الواي فاي فقط». لا يحتاج التطبيق إلى الوصول إلى أجهزة الشبكة المحلية.', 'This Wi‑Fi network could not reach the store. Check that it has internet access. If iPhone asks for network access, choose “Wi‑Fi & Cellular Data” or “Wi‑Fi Only”. The app does not need access to local network devices.'], networkMobileNote: ['تعذر الوصول إلى المتجر. تحققي من اتصال الإنترنت ثم حاولي مجدداً.', 'The store could not be reached. Check your internet connection and try again.'],
   empty: ['لا توجد قطع هنا بعد', 'Nothing here yet'], emptyBag: ['سلتك بانتظار اختياراتك', 'Your bag is ready for something lovely'],
   size: ['المقاس', 'Size'], color: ['اللون', 'Colour'], quantity: ['الكمية', 'Quantity'], addBag: ['أضيفي إلى السلة', 'Add to bag'], buyNow: ['اشتري الآن', 'Buy now'], added: ['تمت الإضافة إلى السلة', 'Added to your bag'],
   choose: ['اختاري اللون والمقاس المتاح', 'Choose an available colour and size'], chooseSize: ['اختاري المقاس', 'Choose a size'], unavailable: ['القطعة غير متوفرة', 'This piece is unavailable'],
+  soldOut: ['نفد المخزون', 'Out of stock'], optionSoldOut: ['هذا الخيار غير متوفر حالياً', 'This option is currently out of stock'], chooseSizeStock: ['اختاري المقاس لمعرفة المتوفر', 'Select a size to view stock'], lowStock: ['كمية محدودة', 'Low stock'], onlyLeft: ['متبقي فقط', 'Only left'], sizeUnavailableHint: ['المقاسات المشطوبة غير متوفرة لهذا اللون حالياً.', 'Crossed-out sizes are currently unavailable for this colour.'], photoLoadFailed: ['تعذّر تحميل الصورة. تحققي من الاتصال وحاولي مجدداً.', 'Could not load this photo. Check your connection and try again.'], saveOff: ['خصم', 'Save'],
   stock: ['المتوفر', 'Available'], local: ['توصيل سريع · ٣–٤ أيام', 'Express delivery · 3–4 days'], international: ['شحن دولي · ١٥–٢٠ يوماً', 'International delivery · 15–20 days'],
   material: ['الخامة والعناية', 'Materials & care'], sizeGuide: ['دليل المقاسات', 'Measurements'], checkout: ['إتمام الطلب', 'Checkout'], remove: ['إزالة', 'Remove'],
   subtotal: ['قيمة المنتجات', 'Subtotal'], discount: ['الخصم', 'Discount'], shipping: ['التوصيل', 'Delivery'], total: ['الإجمالي', 'Total'], due: ['المبلغ المستحق', 'Amount due'],
+  iqdCardEstimate: ['المبلغ التقديري بالبطاقة', 'Estimated card payment'],
+  iqdRateNote: ['سعر الصرف التقديري \u20661 USD = 1,520 IQD\u2069. قد يختلف المبلغ الفعلي حسب سعر الصرف والرسوم لدى البنك أو مزوّد الدفع.', 'Estimated at 1 USD = 1,520 IQD. Your bank or payment provider’s exchange rate and fees may affect the final amount.'],
   address: ['عنوان التوصيل', 'Delivery address'], addresses: ['دفتر العناوين', 'Address book'], addAddress: ['إضافة عنوان', 'Add an address'], edit: ['تعديل', 'Edit'], save: ['حفظ', 'Save'],
   name: ['الاسم الكامل', 'Full name'], phone: ['رقم الهاتف العراقي', 'Iraqi phone number'], city: ['المحافظة', 'Governorate'], locality: ['المدينة / القضاء', 'City / district'], area: ['المنطقة', 'Area'], street: ['الشارع', 'Street'], landmark: ['أقرب نقطة دالة', 'Landmark'], building: ['المبنى', 'Building'], apartment: ['الشقة', 'Apartment'],
   invalidAddress: ['أكملي العنوان ورقم هاتف عراقي صحيح', 'Complete your address and enter a valid Iraqi mobile number'],
@@ -51,6 +64,17 @@ const dictionary = {
   support: ['العناية بالعملاء', 'Customer care'], contact: ['تواصلي معنا', 'Get in touch'], whatsapp: ['التواصل عبر واتساب', 'Chat on WhatsApp'], email: ['البريد الإلكتروني', 'Email'],
   guest: ['مرحباً بكِ في Monarca', 'Welcome to Monarca'], guestNote: ['تسوّقي كضيفة. تُحفظ العناوين والمفضلة على هذا الجهاز.', 'Shop as a guest. Addresses and saved pieces stay on this device.'],
   settings: ['الإعدادات', 'Settings'], language: ['اللغة', 'Language'], policies: ['السياسات', 'Store policies'], privacy: ['سياسة الخصوصية', 'Privacy policy'], terms: ['الشروط والأحكام', 'Terms & conditions'], returns: ['الإرجاع والاسترداد', 'Returns & refunds'],
+  metaAdsTitle: ['قياس إعلانات Meta', 'Meta ad measurement'],
+  metaAdsDisclosure: ['المشاركة اختيارية. بعد موافقتك هنا والسماح بالتتبع في iOS، نشارك مع Meta مرات فتح التطبيق ومبالغ المشتريات المؤكدة وعملاتها ومعلومات تقنية عن الجهاز والتطبيق لقياس إعلانات فيسبوك وإنستغرام. يمكنك التسوق دون مشاركة هذه البيانات.', 'Sharing is optional. If you turn it on here and allow tracking in iOS, we share app opens, confirmed purchase amounts and currencies, and technical app and device information with Meta to measure Facebook and Instagram ads. You can shop without sharing.'],
+  metaAdsConsent: ['تشغيل المشاركة مع Meta', 'Turn on sharing with Meta'],
+  metaAdsStop: ['إيقاف المشاركة مع Meta', 'Turn off sharing with Meta'],
+  metaAdsOn: ['المشاركة مفعّلة. يمكنك إيقافها في أي وقت.', 'Sharing is on. You can turn it off at any time.'],
+  metaAdsOff: ['المشاركة متوقفة.', 'Sharing is off.'],
+  metaAdsDenied: ['المشاركة متوقفة. يمكنك مراجعة إذن التتبع في إعدادات iPhone ضمن الخصوصية والأمان ثم التتبع.', 'Sharing is off. You can review tracking permission in iPhone Settings → Privacy & Security → Tracking.'],
+  metaAdsRestricted: ['المشاركة متوقفة لأن التتبع مقيّد على هذا الجهاز.', 'Sharing is off because tracking is restricted on this device.'],
+  metaAdsNotDetermined: ['لم يتم اختيار إذن التتبع. المشاركة متوقفة.', 'No tracking choice was recorded. Sharing remains off.'],
+  metaAdsUnavailable: ['المشاركة مع Meta غير متاحة حالياً.', 'Sharing with Meta is currently unavailable.'],
+  metaAdsSaveFailed: ['تعذّر حفظ اختيار الخصوصية. حاولي مرة أخرى.', 'Could not save your privacy choice. Please try again.'],
   requestReturn: ['طلب إرجاع', 'Request a return'], reason: ['سبب الإرجاع', 'Reason for return'], sendRequest: ['إرسال الطلب', 'Submit request'], requested: ['تم إرسال الطلب للمراجعة', 'Request sent for review'], returnNote: ['لا ترسلي القطعة قبل استلام التعليمات. إرسال الطلب لا يؤكد الاسترداد.', 'Wait for instructions before sending an item back. A request does not confirm a refund.'],
   currencyNote: ['الأسعار بالدولار الأمريكي. اختاري USD أو AED عند الدفع.', 'Prices are in USD. Choose USD or AED at checkout.'],
   clearLocal: ['مسح العناوين والمفضلة من هذا الجهاز', 'Clear addresses and saved pieces on this device'], clearNote: ['لن تُحذف الطلبات أو سجلات المتجر.', 'Your orders and store records will remain.'], confirm: ['تأكيد', 'Confirm'], cancel: ['إلغاء', 'Cancel'],
@@ -77,6 +101,7 @@ export function colorSwatch(code, product) { return findColor(code, product)?.he
 export const productName = product => state.language === 'en' ? product.enName || product.name : product.name;
 export const formatCount = value => new Intl.NumberFormat(state.language === 'ar' ? 'ar-IQ' : 'en-US').format(Number(value || 0));
 export const money = (amount, currency = 'USD') => `${new Intl.NumberFormat(state.language === 'ar' ? 'ar-IQ' : 'en-US', { maximumFractionDigits: 2 }).format(Number(amount || 0))} ${currency}`;
+export const iqdReference = amount => `${new Intl.NumberFormat(state.language === 'ar' ? 'ar-IQ' : 'en-US', { maximumFractionDigits: 0 }).format(iqdReferenceAmount(amount))} IQD`;
 export function errorText(error) {
   if (error?.message === 'INTERNATIONAL_SHIPPING_UNAVAILABLE') return text('تعذّر حساب الشحن الدولي لهذه القطعة. تواصلي مع المتجر.', 'International delivery is not available for this piece yet. Contact the store.');
   if (error?.message === 'CHECKOUT_TOTAL_CHANGED') return t('changeTotal');

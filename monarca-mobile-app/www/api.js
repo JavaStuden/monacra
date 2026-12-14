@@ -235,6 +235,11 @@
       price: Number(remote.price),
       old: remote.oldPrice == null ? null : Number(remote.oldPrice),
       stock: Number(remote.stock) || 0,
+      variantStock: remote.variantStock && typeof remote.variantStock === 'object'
+        ? Object.fromEntries(Object.entries(remote.variantStock)
+            .filter(([key, value]) => /^\S+\|.+$/.test(key) && Number.isSafeInteger(Number(value)) && Number(value) >= 0)
+            .map(([key, value]) => [key, Number(value)]))
+        : null,
       fulfillmentSource: remote.fulfillmentSource,
       fulfillment: remote.fulfillment,
       updatedAt: typeof remote.updatedAt === 'string' ? remote.updatedAt : product.updatedAt || '',

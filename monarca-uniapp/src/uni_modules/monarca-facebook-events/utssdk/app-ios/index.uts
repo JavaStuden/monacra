@@ -1,0 +1,25 @@
+import { MetaPurchaseEvent, ActivateApp, IsConfigured, LogPurchase, SetConsent, TrackingStatus, RequestTracking } from '../interface.uts'
+
+export const trackingStatus : TrackingStatus = function() : string {
+  return MonarcaMetaEventsNative.trackingStatus()
+}
+
+export const requestTracking : RequestTracking = function(callback : (status : string) => void) : void {
+  MonarcaMetaEventsNative.requestTracking(callback)
+}
+
+export const setConsent : SetConsent = function(enabled : boolean) : boolean {
+  return MonarcaMetaEventsNative.setConsent(enabled)
+}
+
+export const isConfigured : IsConfigured = function() : boolean {
+  return MonarcaMetaEventsNative.isConfigured()
+}
+
+export const activateApp : ActivateApp = function() : boolean {
+  return MonarcaMetaEventsNative.activateApp()
+}
+
+export const logPurchase : LogPurchase = function(event : MetaPurchaseEvent) : boolean {
+  return MonarcaMetaEventsNative.logPurchase(event.amount, event.currency)
+}

@@ -2,6 +2,11 @@ server:
   port: 8080
   servlet:
     context-path: /
+    session:
+      cookie:
+        http-only: true
+        secure: "${MONARCA_ADMIN_COOKIE_SECURE:true}"
+        same-site: strict
     encoding:
       charset: UTF-8
       force: true
@@ -11,7 +16,8 @@ spring:
   servlet:
     multipart:
       max-file-size: 20MB
-      max-request-size: 58MB
+      # Ten 5 MB photos, a 5 MB size chart, a 20 MB clip and multipart metadata.
+      max-request-size: 78MB
   application:
     name: monarca-server
   datasource:
@@ -30,10 +36,10 @@ spring:
         format_sql: false
   h2:
     console:
-      enabled: true
+      enabled: false
       path: /h2-console
       settings:
-        web-allow-others: true
+        web-allow-others: false
   web:
     resources:
       static-locations: classpath:/static/,classpath:/public/
@@ -61,6 +67,8 @@ monarca:
       allow-cod: false
   security:
     demo-otp: "1234"
+    admin-password: "${MONARCA_ADMIN_PASSWORD:}"
+    admin-origin: "${MONARCA_ADMIN_ORIGIN:https://itsmonarca.com}"
     admin-token: "${MONARCA_ADMIN_TOKEN:}"
     product-admin-token: "${MONARCA_PRODUCT_ADMIN_TOKEN:${MONARCA_ADMIN_TOKEN:}}"
 

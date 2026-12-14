@@ -1,0 +1,67 @@
+{
+  "id": "monarca-facebook-events",
+  "displayName": "Monarca Facebook Events",
+  "version": "1.0.0",
+  "description": "Meta app events for the Monarca iOS app",
+  "keywords": [
+    "monarca",
+    "facebook",
+    "meta",
+    "app-events"
+  ],
+  "engines": {
+    "HBuilderX": "^5.34"
+  },
+  "dcloudext": {
+    "type": "uts",
+    "sale": {
+      "regular": {
+        "price": "0.00"
+      },
+      "sourcecode": {
+        "price": "0.00"
+      }
+    },
+    "contact": {},
+    "declaration": {
+      "ads": "Meta App Events for install attribution and confirmed purchases.",
+      "data": "Facebook iOS SDK app events, including app activation and confirmed purchase amount/currency.",
+      "permissions": "Optional App Tracking Transparency authorization for Meta ad measurement. IDFA collection is disabled."
+    }
+  },
+  "uni_modules": {
+    "dependencies": [],
+    "encrypt": [],
+    "platforms": {
+      "cloud": {
+        "tcb": "-",
+        "aliyun": "-",
+        "alipay": "-"
+      },
+      "client": {
+        "uni-app": {
+          "vue": {
+            "vue2": "-",
+            "vue3": "√"
+          },
+          "web": {
+            "safari": "-",
+            "chrome": "-"
+          },
+          "app": {
+            "vue": {
+              "android": "√",
+              "ios": "√"
+            },
+            "nvue": {
+              "android": "-",
+              "ios": "-"
+            }
+          },
+          "mp": {},
+          "quickapp": {}
+        }
+      }
+    }
+  }
+}

@@ -11,3 +11,4 @@ src/unpackage/res/*
 .hbuilderx/
 .env.local
 *.log
+/src/Info.plist

@@ -106,6 +106,13 @@ public class OrderService {
             item.setImgIndex(p.getImgIndex());
             item.setFulfillment(p.getFulfillment());
             item.setFulfillmentSource(p.getFulfillmentSource());
+            item.setProductImageUrl(imageForColor(p, line.getColor()));
+            item.setSupplierPlatform(p.getSupplierPlatform());
+            item.setSupplierUrl(p.getSupplierUrl());
+            item.setSupplierName(p.getSupplierName());
+            item.setSupplierPriceCny(p.getSupplierPriceCny());
+            item.setSupplierNotes(p.getSupplierNotes());
+            item.setSupplierSnapshotCaptured(true);
 
             boolean isChina = "china".equalsIgnoreCase(p.getFulfillmentSource());
             item.setMinDeliveryDays(isChina ? 15 : 3);
@@ -113,14 +120,13 @@ public class OrderService {
 
             order.addItem(item);
 
-            if (p.getStock() != null) {
-                int quantity = line.getQty() == null || line.getQty() < 1 ? 1 : line.getQty();
-                if (p.getStock() < quantity) {
-                    throw new IllegalStateException("Insufficient stock for product " + p.getId());
-                }
-                p.setStock(p.getStock() - quantity);
-                productRepository.save(p);
+            int quantity = line.getQty() == null || line.getQty() < 1 ? 1 : line.getQty();
+            if (!ProductStock.change(p, line.getColor(), line.getSize(), -quantity)) {
+                throw new IllegalStateException(ProductStock.hasVariantStock(p)
+                        ? "Insufficient stock for product variant " + p.getId()
+                        : "Insufficient stock for product " + p.getId());
             }
+            productRepository.save(p);
         }
         order.setInventoryReserved(true);
 
@@ -143,13 +149,12 @@ public class OrderService {
             Product product = productRepository.findByIdAndDeletedAtIsNull(item.getProductId())
                     .orElseThrow(() -> new IllegalStateException("Product is no longer available"));
             int quantity = item.getQty() == null || item.getQty() < 1 ? 1 : item.getQty();
-            if (product.getStock() != null && product.getStock() < quantity) {
-                throw new IllegalStateException("Insufficient stock for product " + product.getId());
+            if (!ProductStock.change(product, item.getColor(), item.getSize(), -quantity)) {
+                throw new IllegalStateException(ProductStock.hasVariantStock(product)
+                        ? "Insufficient stock for product variant " + product.getId()
+                        : "Insufficient stock for product " + product.getId());
             }
-            if (product.getStock() != null) {
-                product.setStock(product.getStock() - quantity);
-                productRepository.save(product);
-            }
+            productRepository.save(product);
         }
         order.setInventoryReserved(true);
         order.setPaymentStatus("pending");
@@ -227,9 +232,8 @@ public class OrderService {
         if (Boolean.TRUE.equals(order.getInventoryReserved())) {
             for (OrderItem item : order.getItems()) {
                 productRepository.findById(item.getProductId()).ifPresent(product -> {
-                    if (product.getStock() != null) {
-                        int quantity = item.getQty() == null || item.getQty() < 1 ? 1 : item.getQty();
-                        product.setStock(product.getStock() + quantity);
+                    int quantity = item.getQty() == null || item.getQty() < 1 ? 1 : item.getQty();
+                    if (ProductStock.change(product, item.getColor(), item.getSize(), quantity)) {
                         productRepository.save(product);
                     }
                 });
@@ -322,6 +326,16 @@ public class OrderService {
 
     Order getOrderForStripeUpdate(String orderId) {
         return orderRepository.findOneById(orderId).orElse(null);
+    }
+
+    private static String imageForColor(Product product, String color) {
+        List<String> images = product.getImageUrls();
+        if (color != null && product.getImageColors() != null) {
+            for (String image : images) {
+                if (color.equals(product.getImageColors().get(image))) return image;
+            }
+        }
+        return images.isEmpty() ? null : images.getFirst();
     }
 
     public List<Order> listOrders(String phone) {

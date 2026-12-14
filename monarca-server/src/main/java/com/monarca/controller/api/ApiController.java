@@ -6,11 +6,11 @@ import com.monarca.dto.CustomerOrderResponse;
 import com.monarca.dto.LoginRequest;
 import com.monarca.dto.PlaceOrderRequest;
 import com.monarca.dto.ProductCategoryDTO;
+import com.monarca.dto.PublicProductResponse;
 import com.monarca.dto.QuoteRequest;
 import com.monarca.dto.QuoteResponse;
 import com.monarca.entity.AppConfig;
 import com.monarca.entity.Order;
-import com.monarca.entity.Product;
 import com.monarca.entity.ReturnRequest;
 import com.monarca.repository.AppConfigRepository;
 import com.monarca.service.FulfillmentService;
@@ -54,7 +54,7 @@ public class ApiController {
 
     @GetMapping("/products")
     @Operation(summary = "Query Product Catalog", description = "Supports filtering by category, source (iraq/china), price range, search query, and sorting")
-    public R<List<Product>> getProducts(
+    public R<List<PublicProductResponse>> getProducts(
             @RequestParam(required = false) String category,
             @RequestParam(required = false) String source,
             @RequestParam(required = false) BigDecimal minPrice,
@@ -63,7 +63,8 @@ public class ApiController {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String gender) {
         try {
-            return R.ok(productService.filter(category, source, minPrice, maxPrice, query, sort, gender));
+            return R.ok(productService.filter(category, source, minPrice, maxPrice, query, sort, gender)
+                    .stream().map(PublicProductResponse::from).toList());
         } catch (IllegalArgumentException e) {
             return R.fail(400, e.getMessage());
         }
@@ -77,12 +78,12 @@ public class ApiController {
 
     @GetMapping("/products/{id}")
     @Operation(summary = "Get Product Details")
-    public R<Product> getProductById(@PathVariable Long id) {
-        Product p = productService.getById(id);
+    public R<PublicProductResponse> getProductById(@PathVariable Long id) {
+        var p = productService.getById(id);
         if (p == null) {
             return R.fail(404, "Product not found");
         }
-        return R.ok(p);
+        return R.ok(PublicProductResponse.from(p));
     }
 
     @PostMapping("/checkout/quote")

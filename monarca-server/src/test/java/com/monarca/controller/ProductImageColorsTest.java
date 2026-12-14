@@ -64,6 +64,34 @@ class ProductImageColorsTest {
         return json.readTree(response.getResponse().getContentAsString()).path("data");
     }
 
+    @Test void tenPhotosRoundTripAndAnEleventhCannotChangeTheGallery() throws Exception {
+        var request = multipart("/api/admin/products")
+                .file(part("product", fields(null, "brown,black")))
+                .file(part("imageOrder", java.util.Collections.nCopies(10, "new")))
+                .file(part("imageColors", java.util.Collections.nCopies(10, "brown")));
+        for (int i = 0; i < 10; i++) request.file(photo("images"));
+        var response = mvc.perform(request.header("X-Product-Admin-Token", "local-test-only"))
+                .andExpect(jsonPath("$.code").value(200)).andReturn();
+        long id = json.readTree(response.getResponse().getContentAsString()).at("/data/id").asLong();
+        var saved = products.findById(id).orElseThrow();
+        var urls = saved.getImageUrls();
+        assertEquals(10, urls.stream().distinct().count());
+        assertEquals(urls.getFirst(), saved.getImageUrl());
+        assertEquals(10, saved.getImageColors().size());
+        var order = new java.util.ArrayList<>(urls);
+        order.add("new");
+        mvc.perform(multipart("/api/admin/products")
+                .file(part("product", fields(id, "brown,black")))
+                .file(part("imageOrder", order)).file(photo("images"))
+                .header("X-Product-Admin-Token", "local-test-only"))
+                .andExpect(jsonPath("$.code").value(400))
+                .andExpect(jsonPath("$.message").value("A product can have at most 10 images."));
+        var detail = mvc.perform(get("/api/v1/products/" + id))
+                .andExpect(jsonPath("$.data.imageColors['" + urls.getLast() + "']").value("brown"))
+                .andReturn();
+        assertEquals(json.valueToTree(urls), json.readTree(detail.getResponse().getContentAsString()).at("/data/imageUrls"));
+    }
+
     @Test void uploadsPersistAssignmentsAndExposeThemOnPublicProduct() throws Exception {
         JsonNode p = create();
         long id = p.path("id").asLong();
@@ -131,6 +159,6 @@ class ProductImageColorsTest {
         assertEquals("brown", saved.getImageColors().get(saved.getImageUrl()));
         mvc.perform(post("/api/admin/products").contentType("application/json")
                 .content(json.writeValueAsBytes(fields(id, "black"))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isUnauthorized());
     }
 }

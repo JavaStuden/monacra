@@ -28,6 +28,32 @@ add(`
 القائمة الرئيسية|Main menu
 الأقسام|Categories
 الأقسام الرئيسية|Main categories
+تيشيرتات|T-shirts
+قمصان|Shirts
+بلوزات|Blouses
+شورتات|Shorts
+بناطيل / جينز|Pants / Jeans
+بناطيل|Trousers
+جاكيتات ومعاطف|Jackets / Coats
+جاكيتات|Jackets
+معاطف|Coats
+فساتين|Dresses
+أطقم|Sets
+ملابس محبوكة|Knitwear
+هوديز|Hoodies
+أحذية رياضية|Sneakers
+أحذية بكعب|Heels
+أحذية مسطحة|Flats
+أحذية طويلة|Boots
+صنادل / شباشب|Sandals / Slippers
+حقائب يد|Handbags
+حقائب كتف|Shoulder bags
+حقائب بمقبض علوي|Top-handle bags
+حقائب كروس|Crossbody bags
+حقائب ظهر|Backpacks
+محافظ|Wallets
+أقراط|Earrings
+مجوهرات|Jewellery
 المفضلة|Wishlist
 السلة|Bag
 حقيبة التسوّق|Shopping bag
@@ -225,6 +251,10 @@ add(`
 اختاري نوع القطعة|Choose an item type
 اللون|Colour
 المقاس|Size
+عرض القطع المتوفرة فقط|Show in-stock pieces only
+المتوفر فقط|In stock only
+بدون حد|No limit
+يجب أن يكون الحد الأعلى أكبر من أو مساوياً للحد الأدنى.|Maximum price must be greater than or equal to minimum price.
 السعر|Price
 السعر الأدنى|Minimum price
 السعر الأعلى|Maximum price
@@ -2043,8 +2073,12 @@ function setLanguage(value,options={}){
 }
 function number(value,options={}){return new Intl.NumberFormat(locale(),options).format(value);}
 function money(value,currency='USD'){return new Intl.NumberFormat(locale(),{style:'currency',currency,currencyDisplay:'code',minimumFractionDigits:0,maximumFractionDigits:2}).format(value);}
+const USD_IQD_REFERENCE_RATE=1520;
+function iqdEstimate(value){return new Intl.NumberFormat(locale(),{maximumFractionDigits:0}).format(Math.round((Number(value)||0)*USD_IQD_REFERENCE_RATE))+' IQD';}
+add(`المبلغ التقديري بالبطاقة|Estimated card payment
+سعر الصرف التقديري \u20661 USD = 1,520 IQD\u2069. قد يختلف المبلغ الفعلي حسب سعر الصرف والرسوم لدى البنك أو مزوّد الدفع.|Estimated at 1 USD = 1,520 IQD. Your bank or payment provider’s exchange rate and fees may affect the final amount.`);
 function date(value,options={}){const v=value instanceof Date?value:new Date(value);return isNaN(v.getTime())?'—':new Intl.DateTimeFormat(locale(),{day:'numeric',month:'long',year:'numeric',timeZone:'Asia/Baghdad',...options}).format(v);}
-w.MonarcaI18n={language:()=>lang,locale,direction,setLanguage,text,html,localize,observe,number,money,date,western,neutral,add,misses:()=>Array.from(missing),clearMisses:()=>missing.clear(),dictionarySize:()=>Object.keys(dictionary).length};
+w.MonarcaI18n={language:()=>lang,locale,direction,setLanguage,text,html,localize,observe,number,money,iqdEstimate,date,western,neutral,add,misses:()=>Array.from(missing),clearMisses:()=>missing.clear(),dictionarySize:()=>Object.keys(dictionary).length};
 setLanguage(lang,{persist:false,notify:false});observe();
 if(d.readyState==='loading')d.addEventListener?.('DOMContentLoaded',()=>{setLanguage(lang,{persist:false,notify:false});observe();},{once:true});
 })(window,document);

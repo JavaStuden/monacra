@@ -2,8 +2,8 @@
     "name" : "Monarca",
     "appid" : "__UNI__F62FACB",
     "description" : "Monarca Iraq shopping app",
-    "versionName" : "4.7.2",
-    "versionCode" : "47002",
+    "versionName" : "4.7.3",
+    "versionCode" : "47005",
     "vueVersion" : "3",
     "transformPx" : false,
     "app-plus" : {
@@ -21,7 +21,7 @@
         "distribute" : {
             "ios" : {
                 "appid" : "com.itsmonarca.shopping",
-                "deploymentTarget" : "13.0",
+                "deploymentTarget" : "15.0",
                 "idfa" : false,
                 "dSYMs" : false
             },

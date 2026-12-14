@@ -14,6 +14,7 @@
 <script setup>
 import { computed, ref } from 'vue'; import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'; import AppShell from '../../components/AppShell.vue'; import LineIcon from '../../components/LineIcon.vue';
 import { state, go, syncOrder, openExternal } from '../../store.js'; import { validOrderId, validateCheckoutSession } from '../../core/commerce.js'; import { t, money, errorText } from '../../i18n.js';
+import { logPurchase } from '../../core/meta-events.js';
 const id = ref(''), order = ref(null), checking = ref(false), error = ref(''); const session = computed(() => state.pending[id.value]?.session);
 const paid = computed(() => order.value?.paymentStatus === 'paid'); const failed = computed(() => order.value?.paymentStatus === 'failed'); let timer, visible = false, pageActive = false, checks = 0;
 onLoad(options => { id.value = validOrderId(options.id) ? options.id : ''; uni.$on('monarca-app-visible', appVisibility); });
@@ -25,7 +26,13 @@ function appVisibility(shown) { if (!shown) stop(); else if (pageActive) { visib
 async function check() {
   if (!id.value || checking.value) return;
   clearTimeout(timer); checking.value = true; error.value = '';
-  try { order.value = await syncOrder(id.value); } catch (e) { error.value = errorText(e); }
+  try {
+    const next = await syncOrder(id.value);
+    if (next?.paymentStatus === 'paid' && order.value?.paymentStatus !== 'paid') {
+      logPurchase(next.orderId || next.id, next.chargeAmount || next.total, next.chargeCurrency || next.currency || 'USD');
+    }
+    order.value = next;
+  } catch (e) { error.value = errorText(e); }
   finally { checking.value = false; checks++; if (visible && !paid.value && !failed.value && checks < 8) timer = setTimeout(check, 4000); }
 }
 function openPayment() {
