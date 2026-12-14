@@ -52,19 +52,117 @@
 /* Fulfillment is always labelled as demo inventory. */
 .fulfillment-badge{display:inline-block;width:fit-content;max-width:100%;padding:4px 7px;font-size:11px!important;line-height:1.65!important;font-weight:500;white-space:normal;color:#365342;background:#e7ece4;border-radius:4px;margin-top:6px;overflow-wrap:anywhere}.fulfillment-badge.is-preorder{color:#70491f;background:#eee2d0}.product-card .fulfillment-badge{font-size:10px!important;padding:3px 5px}.pd-content>h1+.fulfillment-badge{margin:0 0 13px}.ck-mini-line .fulfillment-badge{font-size:10px!important}.ck-cart-info .fulfillment-badge{margin-top:6px}.ck-cart-info .fulfillment-badge.is-preorder{color:#70491f}
 
-/* The photo viewer scrolls through every original photo, independently of colour selection. */
-.phone .sheet.pd-image-sheet{height:90%;max-height:90%;display:flex;flex-direction:column;overflow:hidden;padding:18px 16px 0}
-.phone .pd-image-sheet .sheet-head{flex-shrink:0;margin:0;padding:0 0 14px;gap:12px}
-.phone .pd-image-sheet .sheet-head .icon-btn{min-width:44px;min-height:44px}
-.pd-image-scroll{min-height:0;flex:1;overflow-y:auto;overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:0 0 calc(24px + env(safe-area-inset-bottom))}
-.pd-image-instruction{margin:0 0 14px}
-.pd-image-list{display:flex;flex-direction:column;gap:20px}
-.pd-image-item{margin:0;min-width:0}
-.pd-image-item>img{display:block;width:100%;height:auto;border-radius:12px;background:#eee7de}
-.pd-image-item figcaption{font-size:12px;color:var(--muted);padding:8px 2px;line-height:1.6}
-.pd-reference-image{height:360px;position:relative;overflow:hidden;border-radius:12px;background:#eee7de}
-.pd-reference-image>.product-photo{position:absolute;inset:0;width:100%;height:100%}
-.pd-image-scroll>.button-stack{margin-top:24px}
+.pd-stage .pd-photo-button { touch-action: pan-y pinch-zoom; }
+.pd-stage .pd-photo-button .uploaded-product-art { object-fit: contain; }
+.pd-stage .pd-photo-count { pointer-events: none; }
+.pd-gallery-thumbnails { direction: ltr; }
+.pd-viewer {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #090807;
+  color: #fffaf4;
+  z-index: 10000;
+  overflow: hidden;
+  user-select: none;
+  -webkit-user-select: none;
+  overscroll-behavior: contain;
+}
+.pd-viewer::backdrop { background: #090807; }
+.pd-viewer button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid #ffffff38;
+  border-radius: 50%;
+  background: #181513a8;
+  color: inherit;
+  font: 28px/1 Arial, sans-serif;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.pd-viewer button[hidden] { display: none; }
+.pd-viewer button:focus-visible { outline: 2px solid #f5d8b9; }
+.pd-viewer .pd-media-retry {
+  width: auto;
+  border-radius: 24px;
+  padding: 0 20px;
+  font: inherit;
+}
+.pd-viewer-bar, .pd-viewer-bottom {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+.pd-viewer-bar {
+  top: 0;
+  padding: calc(12px + env(safe-area-inset-top)) 16px 24px;
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  background: linear-gradient(#0009, transparent);
+}
+.pd-viewer-bar button, .pd-viewer-thumbs { pointer-events: auto; }
+.pd-viewer-bar output {
+  justify-self: center;
+  background: #1815139c;
+  padding: 6px 14px;
+  border-radius: 20px;
+  font: 600 14px/1.5 Arial, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.pd-viewer-stage {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  touch-action: none;
+  overflow: hidden;
+}
+.pd-viewer-stage > img, .pd-viewer-stage > .product-photo {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  -webkit-touch-callout: none;
+}
+.pd-viewer-bottom {
+  bottom: 0;
+  background: linear-gradient(transparent, #000c);
+  padding: 28px 12px calc(12px + env(safe-area-inset-bottom));
+  text-align: center;
+  font-size: 13px;
+  line-height: 1.6;
+  text-shadow: 0 1px 3px #000;
+}
+.pd-viewer-thumbs {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  width: fit-content;
+  max-width: 100%;
+  margin: 10px auto 0;
+  padding: 3px;
+  scrollbar-width: none;
+  touch-action: pan-x;
+}
+.pd-viewer-thumbs button { flex: none; border-radius: 9px; overflow: hidden; opacity: .65; }
+.pd-viewer-thumbs button[aria-pressed="true"] { opacity: 1; border: 2px solid #f7dfbf; }
+.pd-viewer-thumbs img { width: 100%; height: 100%; min-width: 0; min-height: 0; object-fit: cover; }
+@media (max-height: 480px) {
+  .pd-viewer-bottom > span { display: none; }
+  .pd-viewer-bottom { padding-top: 0; }
+}
 
 /* Women's / men's shopping departments share basket, saved pieces and inventory. */
 .department-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--paper)}

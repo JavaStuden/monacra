@@ -11,8 +11,8 @@
     @touchmove="onOverlayTouchMove"
   >
     <view class="pg-topbar">
+      <text class="pg-counter ltr">{{ activeIndex + 1 }} / {{ photos.length }}</text>
       <view class="pg-counter-wrap">
-        <text class="pg-counter ltr">{{ activeIndex + 1 }} / {{ photos.length }}</text>
         <view v-if="currentColorKey" class="pg-color-badge">
           <view class="pg-color-dot" :style="{ backgroundColor: currentColorHex }" />
           <text class="pg-color-label">{{ currentColorLabel }}</text>
@@ -409,7 +409,7 @@ function onTouchCancel(index) {
 }
 
 function onOverlayTouchMove(event) {
-  if (isZoomed.value || pinching.value) event.preventDefault?.();
+  if (pinching.value || gesture.mode === 'pan') event.preventDefault?.();
 }
 
 function onDoubleClick(index, event) {
@@ -441,6 +441,7 @@ watch(
   open => {
     if (open) {
       measureViewport();
+      loaded.value = {};
       failed.value = {};
       activeIndex.value = clampIndex(props.initialIndex, photos.value.length);
       resetZoom(false);
@@ -568,7 +569,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   z-index: 1200;
-  background: #120f0d;
+  background: #070706;
   color: #fffaf4;
   display: flex;
   flex-direction: column;
@@ -576,7 +577,6 @@ onUnmounted(() => {
   direction: ltr;
   text-align: left;
   overscroll-behavior: contain;
-  touch-action: none;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -595,7 +595,8 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
+  direction: ltr;
   padding: 12px 16px 18px;
   padding-top: calc(12px + constant(safe-area-inset-top));
   padding-top: calc(12px + env(safe-area-inset-top));
@@ -607,14 +608,18 @@ onUnmounted(() => {
 .pg-counter-wrap {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-  min-width: 0;
-  flex: 1;
+  position: absolute;
+  top: calc(100% - 10px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 60%;
   pointer-events: auto;
 }
 
 .pg-counter {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -638,9 +643,9 @@ onUnmounted(() => {
   min-height: 32px;
   padding: 4px 11px;
   border-radius: 999px;
-  background: rgba(255, 250, 244, 0.14);
   border: 1px solid rgba(255, 250, 244, 0.16);
-  max-width: 190px;
+  max-width: 100%;
+  background: #1a1715aa;
 }
 
 .pg-color-dot {
@@ -675,6 +680,7 @@ onUnmounted(() => {
 }
 
 .pg-overlay button.pg-zoom {
+  order: 1;
   font: 28px/1 Arial, sans-serif;
   color: #fffaf4;
 }

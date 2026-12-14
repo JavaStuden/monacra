@@ -12,7 +12,7 @@
   const stop = video => { if (video) { video.pause(); video.removeAttribute('src'); video.load(); } };
   function pauseOrPlay() {
     if (!active?.video) return;
-    if (document.hidden || document.querySelector('.pd-video-large') || !automatic()) active.video.pause();
+    if (document.hidden || document.querySelector('.pd-viewer') || !automatic()) active.video.pause();
     else active.video.play()?.catch(() => {}); // iOS low-power mode can require a user gesture.
   }
   function sync() {
@@ -43,17 +43,41 @@
     video.ontimeupdate = () => positions.set(id, video.currentTime);
     host.append(video); active.video = video;
     const open = document.createElement('button'); open.type = 'button'; open.className = 'pd-video-open';
-    open.textContent = label('▶ مشاهدة الفيديو', '▶ Watch video');
-    open.onclick = event => {
-      event.stopPropagation(); video.pause();
+    open.textContent = label('▶ مشاهدة', '▶ Watch');
+    open.setAttribute('aria-label', label('مشاهدة الفيديو', 'Watch video'));
+    function expand() {
+      video.pause();
       const title = label('فيديو المنتج', 'Product video');
-      M.sheet(title, `<video class="pd-video-large" src="${M.esc(product.videoUrl)}" controls autoplay playsinline preload="metadata" aria-label="${title}"></video>`);
-      document.querySelector('.pd-video-large')?.play()?.catch(() => {});
-    };
+      const viewer = M.openMedia(title, `
+        <video class="pd-video-large" controls autoplay muted playsinline preload="metadata" aria-label="${title}"></video>
+        <div class="pd-viewer-bar" dir="ltr">
+          <button type="button" class="pd-viewer-close" aria-label="${label('إغلاق الفيديو', 'Close video')}">×</button>
+        </div>
+        <button type="button" class="pd-media-retry" hidden>${label('إعادة تشغيل الفيديو', 'Retry video')}</button>`, () => {
+          stop(player);
+          pauseOrPlay();
+        });
+      const player = viewer.querySelector('video');
+      const retry = viewer.querySelector('.pd-media-retry');
+      player.muted = true;
+      player.poster = video.poster;
+      player.onloadedmetadata = () => {
+        if (video.currentTime > 0 && video.currentTime < player.duration) player.currentTime = video.currentTime;
+      };
+      player.onerror = () => { retry.hidden = false; };
+      retry.onclick = () => {
+        retry.hidden = true;
+        player.load();
+        player.play().catch(() => { retry.hidden = false; });
+      };
+      player.src = product.videoUrl;
+      player.play().catch(() => { /* Native play controls remain available. */ });
+    }
+    open.onclick = event => { event.stopPropagation(); expand(); };
     const close = document.createElement('button'); close.type = 'button'; close.className = 'pd-video-close';
-    close.textContent = '×'; close.setAttribute('aria-label', label('إغلاق الفيديو', 'Close video'));
+    close.innerHTML = '<span aria-hidden="true">×</span>'; close.setAttribute('aria-label', label('إغلاق الفيديو', 'Close video'));
     close.onclick = event => { event.stopPropagation(); closed.add(id); stop(video); host.remove(); schedule(); };
-    video.onerror = () => { open.textContent = label('تعذّر تشغيل الفيديو', 'Video unavailable'); };
+    video.onerror = () => { open.textContent = label('إعادة المحاولة', 'Retry'); };
     host.append(open, close); pauseOrPlay();
   }
   function schedule() { if (!queued) { queued = true; setTimeout(sync, 0); } }
@@ -62,7 +86,9 @@
   });
   observer.observe(document.getElementById('app'), { childList: true, subtree: true });
   observer.observe(document.getElementById('overlay-root'), { childList: true, subtree: true });
+  observer.observe(document.body, { childList: true });
   window.addEventListener('hashchange', schedule);
+  window.addEventListener('pageshow', schedule);
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) document.querySelectorAll('.pd-video-large').forEach(v => v.pause());
     pauseOrPlay();

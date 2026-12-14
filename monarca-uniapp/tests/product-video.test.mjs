@@ -52,7 +52,10 @@ test('product video viewer provides safe-area close, retry, mute, mutual exclusi
   assert.match(player, /const muted = ref\(true\)/, 'Video viewer starts muted to avoid unwanted audio autoplay');
   assert.match(player, /safe-area-inset-top/, 'Video viewer respects iPhone safe area');
   assert.match(player, /\.clip-viewer button\s*\{[^}]*appearance:\s*none/s, 'Player buttons reset browser and uni-app defaults');
-  assert.doesNotMatch(player, /\.clip-header\s*\{[^}]*position:\s*absolute/s, 'Header sits in flex flow above video rather than overlapping it');
+  const nativeStyles = player.replace(/\/\* #ifdef H5 \*\/[\s\S]*?\/\* #endif \*\//g, '');
+  assert.doesNotMatch(nativeStyles, /\.clip-header\s*\{[^}]*position:\s*absolute/s, 'Keep the close button above the native video surface');
+  assert.match(nativeStyles, /\.clip-header\s*\{[^}]*flex-shrink:\s*0/s);
+  assert.doesNotMatch(player, /class="clip-footer"/, 'Use the player controls without a second toolbar');
 
   const combined = `${productPage}\n${preview}\n${player}`;
   assert.equal(/uni\.chooseImage|uni\.chooseVideo|uni\.saveImageToPhotosAlbum|uni\.saveVideoToPhotosAlbum|uni\.previewImage|plus\.camera/.test(combined), false, 'Media components must not add camera/album/mic permission APIs');

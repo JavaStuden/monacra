@@ -3,16 +3,16 @@
     <button v-if="collapsed" class="video-reopen" @click.stop="$emit('open')">
       <view class="play-triangle" />{{ text('فيديو', 'Video') }}
     </button>
-    <template v-else>
+    <view v-show="!collapsed">
       <button class="video-card" :aria-label="text('مشاهدة فيديو المنتج', 'Watch product video')" @click.stop="$emit('open')">
         <image class="video-poster" :src="poster" mode="aspectFill" />
-        <view class="muted-clip" :source="src" :change:source="preview.setSource" />
+        <view class="muted-clip" :source="collapsed ? '' : src" :change:source="preview.setSource" />
         <view class="video-label"><view class="play-triangle" />{{ text('مشاهدة', 'Watch') }}</view>
       </button>
       <button class="video-dismiss" :aria-label="text('إخفاء المعاينة', 'Hide preview')" @click.stop="collapsed = true">
         <text>×</text>
       </button>
-    </template>
+    </view>
   </view>
 </template>
 
@@ -48,6 +48,8 @@ export default {
         clip.muted = true;
         clip.defaultMuted = true;
         clip.loop = true;
+        clip.setAttribute('muted', '');
+        clip.setAttribute('playsinline', '');
         clip.playsInline = true;
         clip.setAttribute('webkit-playsinline', '');
         clip.style.cssText = 'display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;opacity:0';
@@ -79,14 +81,15 @@ export default {
   position: absolute;
   z-index: 5;
   right: 12px;
-  bottom: 14px;
+  top: 50%;
+  transform: translateY(-50%);
   direction: ltr;
 }
 .video-preview .video-card {
   position: relative;
   display: block;
-  width: 78px;
-  height: 106px;
+  width: clamp(72px, 21vw, 98px);
+  height: clamp(128px, 37.33vw, 174px);
   border-radius: 12px;
   border: 1px solid #fff9;
   background: #44342c;
@@ -124,8 +127,8 @@ export default {
 }
 .video-preview .video-dismiss {
   position: absolute;
-  top: -14px;
-  right: -10px;
+  top: -7px;
+  right: -7px;
   width: 40px;
   height: 40px;
   display: flex;

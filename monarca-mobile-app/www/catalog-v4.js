@@ -183,7 +183,7 @@
   function detailDisclosure(p) { if (p.imageUrl) return window.MonarcaI18n?.language() === 'en' ? 'Product photo provided by Monarca.' : 'صورة المنتج من متجر Monarca.'; const source = isAiPhoto(p) ? 'صورة عرض عالية الدقة مولّدة بالذكاء الاصطناعي بالاستناد إلى مرجع التصميم، وليست تصويراً لمنتج فعلي موثّق. تُراجع صور المنتج وتفاصيله قبل البيع.' : 'الصورة مأخوذة من مرجع العميل. قد تختلف تفاصيل الخامة واللون في المنتج النهائي؛ تُراجع تفاصيل المنتج قبل البيع.'; return source + (p.reference ? ' تُستخدم صورة العرض نفسها لقطعة أخرى من المجموعة لتوضيح التشكيلة التجريبية. اللون البديل موضح بالعينة فقط.' : ''); }
   function detailsBlock(p, key, title, body) { return `<button class="pd-disclosure" data-action="pd-disclosure" data-value="${key}" aria-expanded="${!!ui.pdDetails?.[key]}"><span>${title}</span>${icon(ui.pdDetails?.[key] ? 'minus' : 'plus')}</button>${ui.pdDetails?.[key] ? `<div class="pd-disclosure-body">${body}</div>` : ''}`; }
   function galleryImages(p) {
-    const images = p.imageUrls || [], assignments = p.imageColors || {};
+    const images = [...new Set(p.imageUrls?.length ? p.imageUrls : p.imageUrl ? [p.imageUrl] : [])], assignments = p.imageColors || {};
     const matched = images.filter(url => assignments[url] === ui.selectedColor);
     const general = images.filter(url => !assignments[url]);
     return matched.length ? [...matched, ...general] : general.length ? general : images;
@@ -192,23 +192,237 @@
     if (p.colors.length < 2 || galleryImages(p).some(url => p.imageColors?.[url] === ui.selectedColor)) return '';
     return `<p class="pd-subnote">${window.MonarcaI18n?.language() === 'en' ? 'No photos are assigned to this colour; showing reference images.' : 'لا توجد صور مخصصة لهذا اللون؛ الصور المعروضة مرجعية.'}</p>`;
   }
+  // A modal in the browser's top layer stays above both the fixed purchase bar and the desktop frame.
+  function openMedia(title, markup, restore) {
+    const dialog = document.createElement('dialog');
+    dialog.className = 'pd-viewer';
+    dialog.dir = window.MonarcaI18n?.direction() || 'rtl';
+    dialog.setAttribute('aria-label', title);
+    dialog.innerHTML = markup;
+    const close = dialog.querySelector('.pd-viewer-close');
+    const route = ui.route;
+    const previousOverflow = document.documentElement.style.overflow;
+    const trigger = document.activeElement;
+    const events = new AbortController();
+    const options = { signal: events.signal };
+    function dismiss(event) {
+      if (!dialog.isConnected) return;
+      events.abort();
+      dialog.close?.();
+      dialog.remove();
+      document.documentElement.style.overflow = previousOverflow;
+      if (event?.type !== 'pagehide' && history.state?.monarcaMedia === route) history.back();
+      restore?.();
+      if (ui.route === route) {
+        const target = trigger?.isConnected ? trigger : document.querySelector('.pd-photo-button');
+        target?.focus({ preventScroll: true });
+      }
+    }
+    close.onclick = dismiss;
+    dialog.oncancel = event => { event.preventDefault(); dismiss(); };
+    dialog.onkeydown = event => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      }
+    };
+    window.addEventListener('popstate', dismiss, options);
+    window.addEventListener('hashchange', dismiss, options);
+    window.addEventListener('pagehide', dismiss, options);
+    document.body.append(dialog);
+    document.documentElement.style.overflow = 'hidden';
+    if (dialog.showModal) dialog.showModal();
+    else dialog.setAttribute('open', '');
+    if (history.state?.monarcaMedia !== route) {
+      history.pushState({ monarcaMedia: route }, '', location.href);
+    }
+    close.focus({ preventScroll: true });
+    return dialog;
+  }
+  M.openMedia = openMedia;
+
   function openProductImages(p) {
     const en = window.MonarcaI18n?.language() === 'en';
-    const images = [...new Set(p.imageUrls || [])];
-    const entries = images.length ? images.map(url => ({ url })) : [{}];
+    const images = galleryImages(p);
+    const count = images.length || 1;
+    let index = galleryIndex(p);
     const title = en ? 'Product photos' : 'صور المنتج';
-    sheet(title, `<div class="pd-image-scroll" tabindex="0" role="region" aria-label="${title}">
-    <p class="pd-image-instruction">${en ? 'Scroll down to see all product photos.' : 'مرّري للأسفل لمشاهدة جميع صور المنتج.'}</p>
-    <div class="pd-image-list">${entries.map(({ url }, index) => {
-      const color = url ? p.imageColors?.[url] : '';
-      const colorLabel = color ? M.colorName(color,p) : '';
-      return `<figure class="pd-image-item">${url ? `<img src="${esc(url)}" alt="${esc(p.name)} · ${en ? 'Photo' : 'الصورة'} ${ar(index + 1)}" decoding="async">` : `<div class="pd-reference-image">${photo(p)}</div>`}<figcaption>${en ? 'Photo' : 'الصورة'} ${ar(index + 1)} / ${ar(entries.length)}${colorLabel ? ' · ' + esc(colorLabel) : ''}</figcaption></figure>`;
-    }).join('')}</div>
-    ${images.length ? '' : `<p>${en ? 'Only one reference photo is available for this product.' : 'تتوفر صورة مرجعية واحدة فقط لهذا المنتج.'}</p>`}
-    <div class="button-stack">${btn(en ? 'Back to product' : 'العودة إلى القطعة', 'close-sheet', 'secondary')}</div>
-  </div>`);
-    document.querySelector('#overlay-root .sheet')?.classList.add('pd-image-sheet');
+    const dialog = openMedia(title, `
+      <div class="pd-viewer-stage" dir="ltr"></div>
+      <div class="pd-viewer-bar" dir="ltr">
+        <button type="button" class="pd-viewer-close" aria-label="${en ? 'Close' : 'إغلاق'}">×</button>
+        <output aria-live="polite"></output>
+        <button type="button" class="pd-viewer-zoom"></button>
+      </div>
+      <div class="pd-viewer-bottom">
+        <span>${en ? 'Double-tap or pinch to zoom' : 'انقر مرتين أو باعد بين إصبعين للتكبير'}</span>
+        ${count > 1 ? `<div class="pd-viewer-thumbs" dir="ltr">${images.map((url, i) =>
+          `<button type="button" aria-label="${en ? 'Photo' : 'الصورة'} ${i + 1}"><img src="${esc(url)}" alt=""></button>`
+        ).join('')}</div>` : ''}
+      </div>`, () => {
+        if (ui.route === 'product/' + p.id && galleryIndex(p) !== index) {
+          ui.pdPhotoIndex = index;
+          render(true);
+          revealPhoto();
+        }
+      });
+    const stage = dialog.querySelector('.pd-viewer-stage');
+    const zoomButton = dialog.querySelector('.pd-viewer-zoom');
+    const thumbs = [...dialog.querySelectorAll('.pd-viewer-thumbs button')];
+    const pointers = new Map();
+    let image, scale = 1, x = 0, y = 0, start, pinch, lastTap;
+    const clamp = (value, limit) => Math.max(-limit, Math.min(limit, value));
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    function transform(nextScale, nextX, nextY, animate = false) {
+      const w = stage.clientWidth, h = stage.clientHeight;
+      const iw = image.naturalWidth || w, ih = image.naturalHeight || h;
+      scale = Math.max(1, Math.min(4, nextScale));
+      const fit = Math.min(w / iw, h / ih) * scale;
+      x = clamp(nextX, Math.max(0, (iw * fit - w) / 2));
+      y = clamp(nextY, Math.max(0, (ih * fit - h) / 2));
+      image.style.transition = animate && !reduceMotion.matches ? 'transform .18s ease-out' : 'none';
+      image.style.transform = `translate3d(${x}px,${y}px,0) scale(${scale})`;
+      if (zoomButton.textContent && (zoomButton.textContent === '−') === (scale > 1)) return;
+      zoomButton.textContent = scale > 1 ? '−' : '+';
+      zoomButton.setAttribute('aria-label', scale > 1 ? (en ? 'Reset zoom' : 'الحجم الأصلي') : (en ? 'Zoom in' : 'تكبير'));
+    }
+    function show(next) {
+      if (next < 0 || next >= count) return;
+      const direction = Math.sign(next - index);
+      index = next;
+      lastTap = start = pinch = null;
+      pointers.clear();
+      zoomButton.hidden = false;
+      dialog.querySelector('output').textContent = `${index + 1} / ${count}`;
+      if (images.length) {
+        image = new Image();
+        image.alt = en ? p.en || p.name : p.name;
+        image.draggable = false;
+        image.onerror = event => {
+          if (event.target !== image || !stage.contains(image)) return;
+          zoomButton.hidden = true;
+          const retry = document.createElement('button');
+          retry.className = 'pd-media-retry';
+          retry.textContent = en ? 'Retry photo' : 'إعادة تحميل الصورة';
+          retry.onclick = () => show(index);
+          stage.replaceChildren(retry);
+        };
+        image.src = images[index];
+      } else {
+        stage.innerHTML = photo(p);
+        image = stage.firstElementChild;
+      }
+      stage.replaceChildren(image);
+      transform(1, 0, 0);
+      if (direction && !reduceMotion.matches) {
+        image.animate?.([{ translate: (direction * 15) + '% 0', opacity: 0.55 }, { translate: '0 0', opacity: 1 }], { duration: 180, easing: 'ease-out' });
+      }
+      thumbs.forEach((thumb, i) => thumb.setAttribute('aria-pressed', String(i === index)));
+      thumbs[index]?.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
+    function zoomAt(px, py) {
+      const dx = px - stage.clientWidth / 2, dy = py - stage.clientHeight / 2;
+      if (scale > 1) transform(1, 0, 0, true);
+      else transform(2.5, -1.5 * dx, -1.5 * dy, true);
+    }
+    function pair() {
+      const [a, b] = pointers.values();
+      return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)) };
+    }
+    stage.onpointerdown = event => {
+      if (event.button !== 0 || event.target.closest('button') || pointers.size >= 2) return;
+      stage.setPointerCapture(event.pointerId);
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pointers.size === 2) {
+        lastTap = null;
+        pinch = { ...pair(), scale, offsetX: x, offsetY: y };
+      } else {
+        start = { x: event.clientX, y: event.clientY, offsetX: x, offsetY: y, moved: false };
+      }
+    };
+    stage.onpointermove = event => {
+      if (!pointers.has(event.pointerId)) return;
+      pointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+      if (pinch) {
+        const mid = pair();
+        const next = Math.max(1, Math.min(4, pinch.scale * mid.distance / pinch.distance));
+        const ratio = next / pinch.scale;
+        const cx = stage.clientWidth / 2, cy = stage.clientHeight / 2;
+        transform(next, mid.x - cx - (pinch.x - cx - pinch.offsetX) * ratio,
+          mid.y - cy - (pinch.y - cy - pinch.offsetY) * ratio);
+        return;
+      }
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (Math.hypot(dx, dy) > 8) start.moved = true;
+      if (scale > 1) transform(scale, start.offsetX + dx, start.offsetY + dy);
+    };
+    function endGesture(event) {
+      if (!pointers.delete(event.pointerId)) return;
+      if (pinch) {
+        pinch = null;
+        const [point] = pointers.values();
+        start = { ...point, offsetX: x, offsetY: y, moved: true, afterPinch: true };
+        if (scale <= 1.02) transform(1, 0, 0);
+        return;
+      }
+      if (event.type === 'pointercancel' || start.afterPinch) return;
+      const dx = event.clientX - start.x, dy = event.clientY - start.y;
+      if (start.moved || Math.hypot(dx, dy) > 8) {
+        lastTap = null;
+        if (scale === 1 && Math.abs(dx) > Math.max(36, Math.abs(dy))) show(index - Math.sign(dx));
+        return;
+      }
+      const now = performance.now();
+      if (lastTap && now - lastTap.time < 320 && Math.hypot(lastTap.x - event.clientX, lastTap.y - event.clientY) < 32) {
+        lastTap = null;
+        zoomAt(event.clientX, event.clientY);
+      } else lastTap = { time: now, x: event.clientX, y: event.clientY };
+    }
+    stage.onpointerup = stage.onpointercancel = endGesture;
+    zoomButton.onclick = () => zoomAt(stage.clientWidth / 2, stage.clientHeight / 2);
+    thumbs.forEach((thumb, i) => { thumb.onclick = () => show(i); });
+    dialog.addEventListener('keydown', event => {
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        show(index + (event.key === 'ArrowLeft' ? -1 : 1));
+      }
+    });
+    if (window.ResizeObserver) {
+      const resize = new ResizeObserver(() => transform(scale, x, y));
+      resize.observe(stage);
+      dialog.addEventListener('close', () => resize.disconnect(), { once: true });
+    }
+    show(index);
   }
+
+  function revealPhoto() {
+    const thumb = document.querySelector('.pd-gallery-thumbnails .active');
+    if (!thumb) return;
+    const rail = thumb.parentElement;
+    rail.scrollLeft += thumb.getBoundingClientRect().left - rail.getBoundingClientRect().left
+      - (rail.clientWidth - thumb.offsetWidth) / 2;
+  }
+
+  let swipeStart;
+  document.addEventListener('touchstart', event => {
+    swipeStart = event.touches.length === 1 && event.target.closest('.pd-photo-button') ? event.touches[0] : null;
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { swipeStart = null; });
+  document.addEventListener('touchend', event => {
+    if (!swipeStart || !event.target.closest('.pd-photo-button')) return;
+    const dx = event.changedTouches[0].clientX - swipeStart.clientX;
+    const dy = event.changedTouches[0].clientY - swipeStart.clientY;
+    swipeStart = null;
+    const p = get(ui.productId);
+    if (!p || Math.abs(dx) < Math.max(36, Math.abs(dy))) return;
+    const next = galleryIndex(p) - Math.sign(dx);
+    if (galleryImages(p)[next]) {
+      ui.pdPhotoIndex = next;
+      render(true);
+      revealPhoto();
+    }
+  }, { passive: true });
   function galleryIndex(p) {
     return galleryImages(p)[ui.pdPhotoIndex] ? ui.pdPhotoIndex : 0;
   }
@@ -274,7 +488,7 @@
     'pd-size': el => { const p = get(ui.productId), size = el.dataset.value; if (p.unavailable === size) { stockAlert(p, size); return; } ui.selectedSize = size; render(true); },
     'pd-alert': el => { const p = get(el.dataset.id); if (p) stockAlert(p, el.dataset.size); },
     'pd-qty': el => { const p = get(ui.productId); ui.productQty = Math.max(1, Math.min(p.stock, (Number(ui.productQty) || 1) + Number(el.dataset.value))); render(true); },
-    'pd-photo': el => { ui.pdPhotoIndex = Number(el.dataset.value); render(true); },
+    'pd-photo': el => { ui.pdPhotoIndex = Number(el.dataset.value); render(true); revealPhoto(); },
     'pd-gallery': el => { ui.pdGallery = el.dataset.value; render(true); },
     'pd-zoom': () => { const p = get(ui.productId); if (p) openProductImages(p); },
     'pd-disclosure': el => { ui.pdDetails = ui.pdDetails || {}; ui.pdDetails[el.dataset.value] = !ui.pdDetails[el.dataset.value]; render(true); },

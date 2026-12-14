@@ -45,12 +45,12 @@
         :show-center-play-btn="true"
         :show-play-btn="true"
         :show-fullscreen-btn="true"
-        :show-mute-btn="true"
+        :show-mute-btn="false"
         :enable-progress-gesture="true"
         :playsinline="true"
         object-fit="contain"
-        @play="onPlay"
-        @pause="onPause"
+        @play="ready"
+        @pause="ready"
         @loadedmetadata="ready"
         @waiting="waiting"
         @timeupdate="ready"
@@ -59,18 +59,6 @@
       <view v-if="loading && !failed" class="clip-status" aria-live="polite">
         <text>{{ t('loading') }}</text>
       </view>
-    </view>
-
-    <view class="clip-footer">
-      <button class="clip-footer-btn" @click.stop="togglePlay">
-        {{ playing ? text('إيقاف مؤقت', 'Pause') : text('تشغيل', 'Play') }}
-      </button>
-      <button class="clip-footer-btn" @click.stop="toggleMute">
-        {{ muted ? text('تشغيل الصوت', 'Unmute') : text('كتم الصوت', 'Mute') }}
-      </button>
-      <button class="clip-footer-btn" @click.stop="requestFullscreen">
-        {{ text('ملء الشاشة', 'Fullscreen') }}
-      </button>
     </view>
   </view>
 </template>
@@ -88,7 +76,6 @@ const instance = getCurrentInstance();
 const loading = ref(true);
 const failed = ref(false);
 const muted = ref(true);
-const playing = ref(false);
 const retryCount = ref(0);
 let timer;
 let playTimer;
@@ -102,18 +89,8 @@ function ready() {
   loading.value = false;
 }
 
-function onPlay() {
-  ready();
-  playing.value = true;
-}
-
-function onPause() {
-  playing.value = false;
-}
-
 function fail() {
   ready();
-  playing.value = false;
   failed.value = true;
 }
 
@@ -123,28 +100,12 @@ function waiting() {
   timer = setTimeout(fail, 25000);
 }
 
-function togglePlay() {
-  if (failed.value) {
-    retry();
-    return;
-  }
-  const ctx = videoContext();
-  if (playing.value) ctx?.pause();
-  else ctx?.play();
-}
-
 function toggleMute() {
   muted.value = !muted.value;
 }
 
-function requestFullscreen() {
-  if (failed.value) return;
-  videoContext()?.requestFullScreen?.({ direction: 0 });
-}
-
 function retry() {
   failed.value = false;
-  playing.value = false;
   retryCount.value += 1;
   waiting();
   nextTick(() => videoContext()?.play());
@@ -163,7 +124,6 @@ function escape(event) {
 
 watch(() => props.src, () => {
   failed.value = false;
-  playing.value = false;
   retryCount.value += 1;
   waiting();
 });
@@ -234,7 +194,7 @@ onBeforeUnmount(() => {
   border: 0;
 }
 
-/* Header sits in flex flow above the video surface so native <video> can never cover the Close button. */
+/* Reserve a separate row on native builds so video cannot cover the close button. */
 .clip-header {
   flex-shrink: 0;
   z-index: 1300;
@@ -243,11 +203,10 @@ onBeforeUnmount(() => {
   justify-content: space-between;
   gap: 12px;
   min-height: 56px;
-  padding: 12px 16px 10px;
-  padding-top: calc(12px + constant(safe-area-inset-top));
-  padding-top: calc(12px + max(var(--status-bar-height, 0px), env(safe-area-inset-top)));
-  background: #120f0d;
-  border-bottom: 1px solid rgba(255, 250, 244, 0.08);
+  padding: 6px 14px;
+  padding-top: calc(6px + constant(safe-area-inset-top));
+  padding-top: calc(6px + max(var(--status-bar-height, 0px), env(safe-area-inset-top)));
+  background: #050505;
 }
 
 .clip-title {
@@ -307,7 +266,8 @@ onBeforeUnmount(() => {
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  background: #0a0807;
+  background: #050505;
+  padding-bottom: env(safe-area-inset-bottom);
 }
 
 .clip-viewer .clip-player,
@@ -331,7 +291,7 @@ onBeforeUnmount(() => {
 .clip-status {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: 60px;
   transform: translateX(-50%);
   padding: 6px 14px;
   border-radius: 999px;
@@ -364,32 +324,13 @@ onBeforeUnmount(() => {
   font-weight: 700;
 }
 
-.clip-footer {
-  flex-shrink: 0;
-  z-index: 1300;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 10px;
-  padding: 12px 16px 14px;
-  padding-bottom: calc(14px + constant(safe-area-inset-bottom));
-  padding-bottom: calc(14px + env(safe-area-inset-bottom));
-  background: #120f0d;
-  border-top: 1px solid rgba(255, 250, 244, 0.08);
+/* #ifdef H5 */
+.clip-viewer .clip-header {
+  position: absolute;
+  inset: 0 0 auto;
+  background: linear-gradient(#000a, transparent);
+  pointer-events: none;
 }
-
-.clip-viewer button.clip-footer-btn {
-  flex: 1;
-  max-width: 130px;
-  min-height: 40px;
-  padding: 0 10px;
-  margin: 0;
-  border-radius: 999px;
-  background: rgba(255, 250, 244, 0.12);
-  color: #fffaf4;
-  font-size: 12.5px;
-  font-weight: 700;
-  line-height: 40px;
-  text-align: center;
-}
+.clip-actions { pointer-events: auto; }
+/* #endif */
 </style>
