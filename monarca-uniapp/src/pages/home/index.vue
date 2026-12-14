@@ -14,16 +14,16 @@
       <template v-else-if="allDepartmentProducts.length">
         <view class="home-source-bar">
           <view class="home-source-tabs">
-            <button :class="{ active: homeSource === 'all' }" @click="selectSource('all')">
+            <button class="source-tab-all" :class="{ active: homeSource === 'all' }" @click="selectSource('all')">
               <text class="home-source-label">{{ t('all') }}</text>
               <text class="home-source-count ltr">{{ formatCount(allDepartmentProducts.length) }}</text>
             </button>
-            <button :class="{ active: homeSource === 'iraq' }" @click="selectSource('iraq')">
+            <button class="source-tab-iraq" :class="{ active: homeSource === 'iraq' }" @click="selectSource('iraq')">
               <LineIcon name="box" :size="15" />
               <text class="home-source-label">{{ t('readySource') }}</text>
               <text class="home-source-count ltr">{{ formatCount(iraqCount) }}</text>
             </button>
-            <button :class="{ active: homeSource === 'china' }" @click="selectSource('china')">
+            <button class="source-tab-china" :class="{ active: homeSource === 'china' }" @click="selectSource('china')">
               <LineIcon name="globe" :size="15" />
               <text class="home-source-label">{{ t('intlSource') }}</text>
               <text class="home-source-count ltr">{{ formatCount(chinaCount) }}</text>

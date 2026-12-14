@@ -1,7 +1,7 @@
 <template>
   <view class="video-preview">
-    <button v-if="collapsed" class="video-reopen" @click.stop="$emit('open')">
-      <view class="play-triangle" />{{ text('فيديو', 'Video') }}
+    <button v-if="collapsed" class="video-reopen" :aria-label="text('إظهار معاينة الفيديو', 'Show video preview')" @click.stop="collapsed = false">
+      <view class="play-triangle" /><text>{{ text('فيديو', 'Video') }}</text>
     </button>
     <view v-show="!collapsed">
       <button class="video-card" :aria-label="text('مشاهدة فيديو المنتج', 'Watch product video')" @click.stop="$emit('open')">
@@ -80,7 +80,7 @@ export default {
 .video-preview {
   position: absolute;
   z-index: 5;
-  right: 12px;
+  right: 10px;
   top: 50%;
   transform: translateY(-50%);
   direction: ltr;
@@ -88,13 +88,17 @@ export default {
 .video-preview .video-card {
   position: relative;
   display: block;
-  width: clamp(72px, 21vw, 98px);
-  height: clamp(128px, 37.33vw, 174px);
-  border-radius: 12px;
-  border: 1px solid #fff9;
-  background: #44342c;
+  width: clamp(66px, 19vw, 86px);
+  height: clamp(118px, 33.8vw, 153px);
+  border-radius: 13px;
+  border: 1.5px solid rgba(255, 250, 244, 0.86);
+  background: #362821;
   overflow: hidden;
-  box-shadow: 0 3px 12px #35261d38;
+  box-shadow: 0 8px 22px rgba(27, 16, 12, 0.28);
+  transition: transform 180ms ease, box-shadow 180ms ease;
+}
+.video-preview .video-card:active {
+  transform: scale(0.97);
 }
 .video-poster, .muted-clip, .video-label {
   position: absolute;
@@ -108,47 +112,54 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  font-size: 13px;
+  gap: 5px;
+  font-size: 12px;
   font-weight: 700;
-  color: white;
+  color: #fffaf4;
+  white-space: nowrap;
 }
 .video-label {
-  height: 42px;
+  height: 40px;
   padding-top: 12px;
-  background: linear-gradient(transparent, #1b100ce6);
+  background: linear-gradient(transparent, rgba(24, 15, 11, 0.88));
 }
 .play-triangle {
   width: 0;
   height: 0;
   border-style: solid;
-  border-width: 5px 0 5px 8px;
+  border-width: 4.5px 0 4.5px 7.5px;
   border-color: transparent transparent transparent currentColor;
+  flex-shrink: 0;
 }
 .video-preview .video-dismiss {
   position: absolute;
-  top: -7px;
-  right: -7px;
-  width: 40px;
-  height: 40px;
+  top: -8px;
+  right: -8px;
+  width: 38px;
+  height: 38px;
   display: flex;
   justify-content: center;
   align-items: center;
 }
 .video-dismiss text {
-  width: 24px;
-  height: 24px;
-  line-height: 22px;
+  width: 22px;
+  height: 22px;
+  line-height: 20px;
   text-align: center;
   border-radius: 50%;
-  background: #231b16cc;
-  color: white;
-  font-size: 20px;
+  background: rgba(24, 18, 14, 0.84);
+  border: 1px solid rgba(255, 250, 244, 0.34);
+  color: #fffaf4;
+  font-size: 17px;
 }
 .video-preview .video-reopen {
-  min-height: 42px;
-  padding: 6px 14px;
-  background: #2b1e18d9;
-  border-radius: 24px;
+  min-height: 38px;
+  padding: 6px 13px;
+  background: rgba(34, 24, 18, 0.88);
+  border: 1px solid rgba(255, 250, 244, 0.28);
+  border-radius: 999px;
+  box-shadow: 0 6px 16px rgba(24, 15, 11, 0.24);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
 }
 </style>

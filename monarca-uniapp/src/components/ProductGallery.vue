@@ -60,6 +60,7 @@
           >
             <image
               class="pg-image"
+              :class="{ 'is-loaded': !!loaded[url] }"
               :key="`${url}-${retryKeys[url] || 0}`"
               :src="url"
               mode="aspectFit"
@@ -441,7 +442,6 @@ watch(
   open => {
     if (open) {
       measureViewport();
-      loaded.value = {};
       failed.value = {};
       activeIndex.value = clampIndex(props.initialIndex, photos.value.length);
       resetZoom(false);
@@ -569,7 +569,7 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   z-index: 1200;
-  background: #070706;
+  background: #0d0b09;
   color: #fffaf4;
   display: flex;
   flex-direction: column;
@@ -579,6 +579,25 @@ onUnmounted(() => {
   overscroll-behavior: contain;
   user-select: none;
   -webkit-user-select: none;
+  animation: pgOverlayEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes pgOverlayEnter {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes pgLoadingFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
 }
 
 .pg-overlay.rtl {
@@ -623,14 +642,17 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 32px;
-  padding: 4px 12px;
+  min-height: 34px;
+  padding: 4px 14px;
   border-radius: 999px;
-  background: rgba(255, 250, 244, 0.14);
-  border: 1px solid rgba(255, 250, 244, 0.16);
+  background: rgba(24, 20, 17, 0.72);
+  border: 1px solid rgba(255, 250, 244, 0.2);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   color: #fffaf4;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 700;
+  font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
   direction: ltr;
   unicode-bidi: isolate;
@@ -640,12 +662,14 @@ onUnmounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 32px;
-  padding: 4px 11px;
+  min-height: 30px;
+  padding: 3px 11px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 250, 244, 0.16);
+  border: 1px solid rgba(255, 250, 244, 0.18);
   max-width: 100%;
-  background: #1a1715aa;
+  background: rgba(24, 20, 17, 0.72);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 .pg-color-dot {
@@ -674,9 +698,18 @@ onUnmounted(() => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(255, 250, 244, 0.16);
-  border: 1px solid rgba(255, 250, 244, 0.2);
+  background: rgba(24, 20, 17, 0.72);
+  border: 1px solid rgba(255, 250, 244, 0.24);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
   flex-shrink: 0;
+  transition: transform 150ms ease, background 150ms ease;
+}
+
+.pg-overlay button.pg-zoom:active,
+.pg-overlay button.pg-close:active {
+  transform: scale(0.94);
+  background: rgba(45, 37, 31, 0.88);
 }
 
 .pg-overlay button.pg-zoom {
@@ -739,6 +772,12 @@ onUnmounted(() => {
   width: 100%;
   height: 100%;
   display: block;
+  opacity: 0.92;
+  transition: opacity 180ms ease-out;
+}
+
+.pg-image.is-loaded {
+  opacity: 1;
 }
 
 .pg-loading {
@@ -748,11 +787,12 @@ onUnmounted(() => {
   transform: translate(-50%, -50%);
   padding: 6px 14px;
   border-radius: 999px;
-  background: rgba(18, 15, 13, 0.72);
-  border: 1px solid rgba(255, 250, 244, 0.14);
+  background: rgba(18, 15, 13, 0.78);
+  border: 1px solid rgba(255, 250, 244, 0.16);
   color: #efe7dc;
   font-size: 12.5px;
   pointer-events: none;
+  animation: pgLoadingFade 180ms ease 160ms both;
 }
 
 .pg-error {
@@ -826,22 +866,34 @@ onUnmounted(() => {
 }
 
 .pg-overlay button.pg-thumb {
-  width: 44px;
-  height: 44px;
+  width: 46px;
+  height: 46px;
   padding: 0;
-  border-radius: 9px;
+  border-radius: 10px;
   overflow: hidden;
   flex-shrink: 0;
   border: 2px solid rgba(255, 250, 244, 0.2);
   background: #241e1a;
-  opacity: 0.68;
-  transition: opacity 160ms ease, border-color 160ms ease, transform 160ms ease;
+  opacity: 0.62;
+  transition: opacity 180ms ease, border-color 180ms ease, transform 180ms ease, box-shadow 180ms ease;
 }
 
 .pg-overlay button.pg-thumb.active {
   opacity: 1;
-  border-color: #e7ddc9;
-  transform: scale(1.06);
+  border-color: #f0e2ce;
+  box-shadow: 0 0 0 2px rgba(240, 226, 206, 0.28);
+  transform: scale(1.07);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pg-overlay,
+  .pg-loading {
+    animation: none;
+  }
+  .pg-image,
+  .pg-overlay button.pg-thumb {
+    transition: none;
+  }
 }
 
 .pg-thumb-image {

@@ -84,6 +84,7 @@ textarea {
     max-width: 760px;
     min-height: 100vh;
     margin: auto;
+    padding-bottom: calc(80px + constant(safe-area-inset-bottom));
     padding-bottom: calc(80px + env(safe-area-inset-bottom));
     background: var(--paper);
     color: var(--ink);
@@ -91,6 +92,11 @@ textarea {
     font-size: 16px;
     line-height: 1.65;
     text-rendering: optimizeLegibility
+}
+
+.shell.purchase-screen {
+    padding-bottom: calc(92px + constant(safe-area-inset-bottom));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom))
 }
 
 .shell.rtl {
@@ -172,7 +178,8 @@ textarea {
     gap: 8px;
     min-height: 52px;
     padding: 8px 14px;
-    padding-top: calc(8px + env(safe-area-inset-top));
+    padding-top: calc(8px + constant(safe-area-inset-top));
+    padding-top: calc(8px + max(var(--status-bar-height, 0px), env(safe-area-inset-top)));
     background: rgba(254, 253, 250, .98);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
@@ -260,7 +267,9 @@ textarea {
 
 .shell .announcement {
     min-height: 30px;
-    padding: calc(6px + env(safe-area-inset-top)) 12px 6px;
+    padding: 6px 12px;
+    padding-top: calc(6px + constant(safe-area-inset-top));
+    padding-top: calc(6px + max(var(--status-bar-height, 0px), env(safe-area-inset-top)));
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1661,7 +1670,7 @@ textarea {
 }
 
 .shell .stage-bottom-pills.has-video {
-    max-width: calc(100% - 108px);
+    max-width: calc(100% - 96px);
     flex-wrap: wrap;
     gap: 6px
 }
@@ -1717,8 +1726,8 @@ textarea {
 .shell .product-thumbnails {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
-    padding: 10px 16px 4px;
+    gap: 9px;
+    padding: 10px 16px 6px;
     min-width: 100%
 }
 
@@ -1802,10 +1811,11 @@ textarea {
 }
 
 .shell .detail-price {
-    font-size: 24px;
+    font-size: 26px;
     font-weight: 700;
-    line-height: 1.25;
-    color: #3b261b
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    color: #362217
 }
 
 .shell .discount-pill {
@@ -1897,7 +1907,7 @@ textarea {
     gap: 10px;
     font-size: 14.5px;
     font-weight: 700;
-    margin: 14px 0 10px
+    margin: 16px 0 11px
 }
 
 .shell .option-title-main {
@@ -1918,9 +1928,9 @@ textarea {
 
 .shell .product-colors {
     display: flex;
-    gap: 8px;
+    gap: 10px;
     flex-wrap: wrap;
-    margin-bottom: 10px
+    margin-bottom: 12px
 }
 
 .shell .product-colors button.color-option-pill {
@@ -1989,8 +1999,8 @@ textarea {
 .shell .product-sizes {
     display: flex;
     flex-wrap: wrap;
-    gap: 8px;
-    margin-bottom: 10px
+    gap: 10px;
+    margin-bottom: 12px
 }
 
 .shell .product-sizes button {
@@ -2150,12 +2160,15 @@ textarea {
     transform: translateX(-50%);
     max-width: 760px;
     width: 100%;
-    padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+    padding: 10px 16px 14px;
+    padding-bottom: calc(14px + constant(safe-area-inset-bottom));
+    padding-bottom: calc(14px + env(safe-area-inset-bottom));
     gap: 12px;
     background: rgba(254, 253, 250, .98);
     -webkit-backdrop-filter: blur(14px);
     backdrop-filter: blur(14px);
     border-top: 1px solid var(--line);
+    box-shadow: 0 -4px 16px rgba(48, 34, 24, .05);
     z-index: 50
 }
 
@@ -3443,9 +3456,19 @@ textarea {
 }
 
 .shell .home-source-tabs button:first-child,
-.shell .home-source-tabs uni-button:first-child {
+.shell .home-source-tabs uni-button:first-child,
+.shell .home-source-tabs button.source-tab-all,
+.shell .home-source-tabs uni-button.source-tab-all {
     flex: 0 0 auto;
-    padding-inline: 12px
+    padding-inline: 11px
+}
+
+/* Size to the translated label and count first, then share the spare space. */
+.shell .home-source-tabs button.source-tab-iraq,
+.shell .home-source-tabs uni-button.source-tab-iraq,
+.shell .home-source-tabs button.source-tab-china,
+.shell .home-source-tabs uni-button.source-tab-china {
+    flex: 1 1 auto
 }
 
 .shell .home-source-label {
@@ -3575,7 +3598,14 @@ textarea {
     margin-inline: auto
 }
 
-@media(max-width:400px) {
+@media(max-width:520px) {
+    .shell .home-source-tabs button .line-icon,
+    .shell .home-source-tabs uni-button .line-icon {
+        display: none
+    }
+}
+
+@media(max-width:430px) {
     .shell .home-source-bar {
         margin-inline: 10px;
         padding: 4px
@@ -3592,19 +3622,59 @@ textarea {
         gap: 4px
     }
 
-    .shell .home-source-tabs button .line-icon,
-    .shell .home-source-tabs uni-button .line-icon {
-        display: none
+    .shell .home-source-tabs button:first-child,
+    .shell .home-source-tabs uni-button:first-child,
+    .shell .home-source-tabs button.source-tab-all,
+    .shell .home-source-tabs uni-button.source-tab-all {
+        padding-inline: 8px
     }
 
-    .shell .home-source-tabs button:first-child,
-    .shell .home-source-tabs uni-button:first-child {
-        padding-inline: 9px
+    .shell .home-source-count {
+        font-size: 10.5px;
+        min-width: 18px;
+        height: 18px;
+        padding: 0 4px
     }
 
     .shell .home-source-context {
         margin-inline: 10px;
         font-size: 11.5px;
         padding: 7px 9px
+    }
+}
+
+@media(max-width:370px) {
+    .shell .home-source-tabs button,
+    .shell .home-source-tabs uni-button {
+        font-size: 11px;
+        padding: 5px 4px;
+        gap: 3px;
+        min-height: 48px;
+        flex-direction: column
+    }
+
+    .shell .home-source-tabs button.source-tab-all,
+    .shell .home-source-tabs uni-button.source-tab-all {
+        min-width: 56px
+    }
+
+    .shell .home-source-label {
+        line-height: 1.35;
+        text-align: center
+    }
+
+    .shell .home-source-count {
+        font-size: 10px;
+        min-width: 16px;
+        height: 17px;
+        padding: 0 4px
+    }
+
+}
+
+@media(max-width:355px) {
+    .shell .purchase-bar {
+        padding-inline: 12px;
+        gap: 9px
     }
 }

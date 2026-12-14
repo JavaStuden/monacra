@@ -188,3 +188,25 @@ html[dir=ltr] .department-men-cover{inset:0 0 0 auto}
 
 /* Model-specific measurements supplied by the store. */
 .pd-size-chart{display:block;width:100%;height:auto;margin:16px 0;background:#eee7de;border-radius:8px}.pd-measure-notes{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:2;margin:18px 0}
+
+.pd-content > .pd-price-row:first-child { margin-top: 0; }
+.pd-content > .pd-kicker { margin-top: 12px; }
+.pd-colors button.unavailable span { text-decoration: line-through; }
+.pd-colors button.unavailable i { opacity: .45; }
+.pd-quantity-line { gap: 12px; }
+.pd-quantity-line small { line-height: 1.5; }
+.pd-sizes button:disabled, .pd-stepper button:disabled { cursor: not-allowed; }
+.pd-purchase-bar button:disabled, .product-fixed-bar button:disabled { opacity: .5; cursor: not-allowed; }
+.pd-viewer .pd-media-loading:not([hidden]) {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  padding: 8px 16px;
+  color: white;
+  background: #181513d9;
+  border-radius: 24px;
+  font-size: 14px;
+  text-align: center;
+}

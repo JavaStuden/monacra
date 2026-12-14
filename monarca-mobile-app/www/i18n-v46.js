@@ -29,6 +29,8 @@ add(`
 الأقسام|Categories
 الأقسام الرئيسية|Main categories
 تيشيرتات|T-shirts
+بادي سوت|Bodysuits
+تنانير|Skirts
 قمصان|Shirts
 بلوزات|Blouses
 شورتات|Shorts
@@ -1007,6 +1009,8 @@ Monarca نموذج تفاعلي للسوق العراقي لعرض التصمي�
 `);
 add(`
 أوافق على|I agree to
+الشروط والأحكام|Terms and conditions
+الدفع الآمن بالبطاقة|Secure card payment
 عملية توضيحية|Demo transaction
 إدخال بيانات الاختبار|Enter test details
 اسم حامل بطاقة الاختبار *|Test cardholder name *

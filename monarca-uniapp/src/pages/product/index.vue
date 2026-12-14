@@ -49,10 +49,11 @@
       </view>
 
       <scroll-view v-if="gallery.length > 1 || product.videoUrl" class="product-thumbnails-scroll" dir="ltr" scroll-x :show-scrollbar="false"
-        :scroll-into-view="`product-thumb-${galleryIndex}`" scroll-with-animation>
+        :scroll-into-view="thumbScrollTarget" scroll-with-animation>
         <view class="product-thumbnails">
           <button
             v-if="product.videoUrl"
+            id="product-thumb-video"
             class="video-thumb-btn"
             :aria-label="text('تشغيل فيديو المنتج', 'Play product video')"
             @click="openVideo"
@@ -296,6 +297,11 @@ const gallery = computed(() => {
   const photos = colorImages.value.map(url => ({ url }));
   return photos.length === 1 ? [...photos, { url: photos[0].url, crop: true }] : photos;
 });
+const thumbScrollTarget = computed(() =>
+  galleryIndex.value === 0 && product.value?.videoUrl
+    ? 'product-thumb-video'
+    : `product-thumb-${galleryIndex.value}`
+);
 
 function syncDefaultSelection() {
   if (!product.value) return;

@@ -4,13 +4,13 @@
     <template v-else>
       <view class="basket-intro">
         <text>{{ t('bagIntro') }}</text>
-        <text class="muted"><text class="ltr">{{ totalItemCount }}</text> {{ t('pieces') }}</text>
+        <text class="muted"><text class="ltr">{{ totalItemCount }}</text> {{ totalItemCount === 1 ? text('قطعة', 'item') : t('pieces') }}</text>
       </view>
       <view class="select-all">
         <checkbox-group @change="selectAll($event.detail.value.length > 0)">
           <label><checkbox value="all" :checked="allSelected" color="#6a4c38" /><text>{{ t('selectAll') }}</text></label>
         </checkbox-group>
-        <text class="muted"><text class="ltr">{{ selectedCount }}</text> {{ t('pieces') }}</text>
+        <text class="muted"><text class="ltr">{{ selectedCount }}</text> {{ selectedCount === 1 ? text('قطعة', 'item') : t('pieces') }}</text>
       </view>
 
       <view
@@ -38,11 +38,14 @@
             <text class="line-variant-sep">·</text>
             <text class="line-variant-text" :class="{ ltr: line.size && line.size !== 'مقاس موحّد' }">{{ sizeName(line.size, state.language === 'en') }}</text>
           </view>
-          <view class="line-price-row">
+          <view v-if="product(line)" class="line-price-row">
             <text class="line-price ltr">{{ money(lineSubtotal(line)) }}</text>
             <text v-if="line.qty > 1 && product(line)" class="line-unit-price ltr">{{ money(product(line).price) }} × {{ line.qty }}</text>
           </view>
-          <view class="line-meta-row">
+          <text v-else class="muted">{{ state.loading ? t('loading') : state.catalogError
+            ? text('تعذّر تحميل تفاصيل المنتج', 'Could not load product details')
+            : text('هذا المنتج لم يعد متاحاً', 'This item is no longer available') }}</text>
+          <view v-if="product(line)" class="line-meta-row">
             <text class="fulfillment-tag" :class="{ international: product(line)?.fulfillmentSource === 'china' }">
               {{ t(product(line)?.fulfillmentSource === 'china' ? 'international' : 'local') }}
             </text>
@@ -75,19 +78,26 @@
         </view>
       </view>
 
-      <text v-if="loading" class="muted">{{ t('loading') }}</text>
-      <text v-if="error" class="error">{{ error }}</text>
+      <view v-if="error" class="row">
+        <text class="error">{{ error }}</text>
+        <button class="text-button" @click="update()">{{ t('retry') }}</button>
+      </view>
       <OrderTotals show-card-estimate :quote="quote" />
       <view class="cart-checkout-bar">
         <button
           class="primary cart-checkout-btn"
-          :disabled="!quote || loading || !!error || !selectedCount || hasSelectedStockIssue"
+          :disabled="quote?.total == null || loading || !!error || !selectedCount || hasSelectedStockIssue"
           @click="go('checkout')"
         >
-          <text>{{ t('checkout') }}</text>
-          <text class="cart-checkout-sep">·</text>
-          <text class="ltr">{{ money(quote?.total || 0) }}</text>
-          <LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" />
+          <text v-if="loading">{{ text('جارٍ حساب الإجمالي…', 'Calculating total…') }}</text>
+          <template v-else>
+            <text>{{ t('checkout') }}</text>
+            <template v-if="quote && quote.total != null">
+              <text class="cart-checkout-sep">·</text>
+              <text class="ltr">{{ money(quote.total) }}</text>
+            </template>
+            <LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" />
+          </template>
         </button>
       </view>
       <view class="assurances"><LineIcon name="shield" :size="18" /><text>{{ t('stripeNote') }}</text></view>
@@ -122,6 +132,7 @@ const error = ref('');
 const loading = ref(false);
 const failedThumbs = ref({});
 let sequence = 0;
+let refreshingProducts;
 
 const product = line => state.products.find(p => p.id === line.productId);
 const totalItemCount = computed(() => state.cart.reduce((n, l) => n + l.qty, 0));
@@ -172,6 +183,9 @@ async function update() {
   error.value = '';
   loading.value = true;
   try {
+    // Edits during a catalogue refresh supersede earlier quotes and share the same refresh.
+    if (refreshingProducts) await refreshingProducts;
+    if (token !== sequence) return;
     const selected = state.cart.filter(l => l.selected !== false);
     if (selected.length) {
       const result = await api.quote(selected, '');
@@ -206,11 +220,10 @@ function remove(line) {
   }
 }
 
-onShow(async () => {
+onShow(() => {
   failedThumbs.value = {};
-  try {
-    await refreshProducts();
-  } catch {}
+  // On a failed product refresh, the server quote still validates the selected lines.
+  refreshingProducts = refreshProducts().catch(() => {}).finally(() => { refreshingProducts = null; });
   update();
 });
 </script>

@@ -1,7 +1,7 @@
 <template>
   <view
     class="clip-viewer"
-    :class="{ rtl: state.language === 'ar' }"
+    :class="{ rtl: state.language === 'ar', 'is-closing': closing }"
     :dir="state.language === 'ar' ? 'rtl' : 'ltr'"
     role="dialog"
     aria-modal="true"
@@ -45,7 +45,7 @@
         :show-center-play-btn="true"
         :show-play-btn="true"
         :show-fullscreen-btn="true"
-        :show-mute-btn="false"
+        :show-mute-btn="showNativeMute"
         :enable-progress-gesture="true"
         :playsinline="true"
         object-fit="contain"
@@ -76,9 +76,15 @@ const instance = getCurrentInstance();
 const loading = ref(true);
 const failed = ref(false);
 const muted = ref(true);
+const closing = ref(false);
 const retryCount = ref(0);
+let showNativeMute = false;
+// #ifdef APP-PLUS
+showNativeMute = true;
+// #endif
 let timer;
 let playTimer;
+let closeTimer;
 
 function videoContext() {
   return uni.createVideoContext(playerId, instance?.proxy);
@@ -108,14 +114,18 @@ function retry() {
   failed.value = false;
   retryCount.value += 1;
   waiting();
+  // #ifndef H5
   nextTick(() => videoContext()?.play());
+  // #endif
 }
 
 function closeViewer() {
+  if (closing.value) return;
+  closing.value = true;
   clearTimeout(timer);
   clearTimeout(playTimer);
   if (!failed.value) videoContext()?.pause();
-  emit('close');
+  closeTimer = setTimeout(() => emit('close'), 140);
 }
 
 function escape(event) {
@@ -135,7 +145,9 @@ const previousFocus = document.activeElement;
 
 onMounted(() => {
   waiting();
+  // #ifndef H5
   playTimer = setTimeout(() => videoContext()?.play(), 80);
+  // #endif
   // #ifdef H5
   document.body.style.overflow = 'hidden';
   document.addEventListener('keydown', escape);
@@ -146,6 +158,7 @@ onMounted(() => {
 onBeforeUnmount(() => {
   clearTimeout(timer);
   clearTimeout(playTimer);
+  clearTimeout(closeTimer);
   if (!failed.value) videoContext()?.pause();
   // #ifdef H5
   document.body.style.overflow = previousOverflow;
@@ -171,6 +184,34 @@ onBeforeUnmount(() => {
   direction: ltr;
   text-align: left;
   overscroll-behavior: contain;
+  animation: clipViewerEnter 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: opacity 140ms ease, transform 140ms ease;
+}
+
+.clip-viewer.is-closing {
+  opacity: 0;
+  transform: scale(0.985);
+}
+
+@keyframes clipViewerEnter {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-viewer {
+    animation: none;
+    transition: none;
+  }
+  .clip-viewer.is-closing {
+    transform: none;
+  }
 }
 
 .clip-viewer.rtl {
@@ -230,14 +271,16 @@ onBeforeUnmount(() => {
   align-items: center;
   justify-content: center;
   min-height: 36px;
-  padding: 0 12px;
+  padding: 0 13px;
   margin: 0;
   border-radius: 999px;
   background: rgba(255, 250, 244, 0.14);
+  border: 1px solid rgba(255, 250, 244, 0.22);
   color: #fffaf4;
   font-size: 12px;
   font-weight: 700;
-  line-height: 36px;
+  line-height: 34px;
+  transition: background 150ms ease, transform 150ms ease;
 }
 
 .clip-viewer button.clip-close {
@@ -251,10 +294,18 @@ onBeforeUnmount(() => {
   margin: 0;
   color: #fffaf4;
   text-align: center;
-  line-height: 44px;
+  line-height: 42px;
   font-size: 28px;
   border-radius: 50%;
   background: rgba(255, 250, 244, 0.16);
+  border: 1px solid rgba(255, 250, 244, 0.22);
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.clip-viewer button.clip-mute:active,
+.clip-viewer button.clip-close:active {
+  transform: scale(0.94);
+  background: rgba(255, 250, 244, 0.24);
 }
 
 .clip-body {

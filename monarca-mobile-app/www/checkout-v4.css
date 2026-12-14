@@ -28,3 +28,15 @@
 .ck-currency-options label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:42px;cursor:pointer}
 .ck-currency-options input{accent-color:var(--brown)}
 .ck-currency-options small{color:var(--muted)}
+
+/* Keep checkout after the totals, outside the coupon form and above mobile navigation. */
+.checkout-bar.ck-bag-checkout {
+  position: static;
+  padding-bottom: max(18px, env(safe-area-inset-bottom));
+}
+.ck-bag-checkout > button { min-height: 48px; white-space: normal; flex-wrap: wrap; }
+#ck-coupon-form { scroll-margin-block: 80px 110px; }
+#ck-coupon-form > :is(input, button) { min-height: 44px; scroll-margin-block: 80px 110px; }
+@media (max-width: 480px) {
+  #ck-coupon-form input { font-size: 16px; }
+}

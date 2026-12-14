@@ -67,7 +67,12 @@
 }
 .home-source-tabs>button[data-value="all"]{
   flex:0 0 auto;
-  padding-inline:12px;
+  padding-inline:11px;
+}
+/* Let the translated label and its actual count determine each tab's width. */
+.home-source-tabs>button[data-value="iraq"],
+.home-source-tabs>button[data-value="china"]{
+  flex:1 1 auto;
 }
 .home-source-tabs>button svg{
   width:15px;
@@ -236,13 +241,22 @@
   }
 }
 
-@media(max-width:400px){
+@media(max-width:520px){
+  .home-source-tabs>button>svg{display:none}
+}
+@media(max-width:430px){
   .home-source-bar{margin-inline:10px;padding:4px}
   .home-source-tabs{gap:4px}
   .home-source-tabs>button{font-size:11.5px;padding:6px 5px;gap:4px}
-  .home-source-tabs>button>svg{display:none}
-  .home-source-tabs>button[data-value="all"]{padding-inline:9px}
+  .home-source-tabs>button[data-value="all"]{padding-inline:8px}
+  .home-source-count{font-size:10.5px;min-width:18px;height:18px;padding:0 4px}
   .home-source-context{margin-inline:10px;font-size:11.5px;padding:7px 9px}
+}
+@media(max-width:370px){
+  .home-source-tabs>button{flex-direction:column;font-size:11px;padding:5px 4px;gap:3px;min-height:48px}
+  .home-source-tabs>button[data-value="all"]{min-width:56px}
+  .home-source-tabs>button>span{line-height:1.35;text-align:center}
+  .home-source-count{font-size:10px;min-width:16px;height:17px;padding:0 4px}
 }
 
 /* Round 3: Unified 4:5 product cards, 2-line title clamp, image failure fallback, and 375-430px cart polish */
