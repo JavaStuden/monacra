@@ -15,7 +15,7 @@
     </view>
     <!-- #endif -->
     <button class="menu-row" @click="go('policy', { type: 'privacy' })">{{ t('privacy') }}</button>
-    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.3</text>
+    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.4</text>
   </AppShell>
 </template>
 <script setup>
