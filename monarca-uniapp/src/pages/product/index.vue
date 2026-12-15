@@ -3,8 +3,8 @@
     <view v-if="state.catalogError" class="error">{{ t('network') }}<button @click="refresh">{{ t('retry') }}</button></view>
     <text v-if="state.loading && !product" class="muted">{{ t('loading') }}</text>
     <template v-else-if="product">
-      <view class="product-stage">
-        <swiper class="detail-gallery" dir="ltr" :current="galleryIndex" @change="galleryIndex = $event.detail.current">
+      <view class="product-stage" :style="stageStyle">
+        <swiper class="detail-gallery" :style="stageStyle" dir="ltr" :current="galleryIndex" @change="galleryIndex = $event.detail.current">
           <swiper-item v-for="(photo, index) in gallery" :key="`${photo.url}-${index}-${stageRetryKey[photo.url] || 0}`">
             <button v-if="!stageFailed[photo.url]" class="stage-photo" :aria-label="t('zoom')" @click.stop="openPhoto(index)">
               <image
@@ -15,6 +15,7 @@
                 :lazy-load="index > 0"
                 :fade-show="true"
                 :alt="productName(product)"
+                @load="onStageImageLoad(photo.url, $event)"
                 @error="onStageImageError(photo.url)"
               />
             </button>
@@ -239,7 +240,7 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
+import { computed, getCurrentInstance, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import { onLoad, onBackPress, onHide, onShow } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import EmptyState from '../../components/EmptyState.vue';
@@ -260,7 +261,9 @@ import {
   sizeAvailableStock,
   pickInitialColor,
   pickValidSize,
-  variantStockStatus
+  variantStockStatus,
+  resolvePrimaryStageSize,
+  detailStageHeight
 } from '../../core/product-detail.js';
 
 const id = ref(0);
@@ -272,8 +275,44 @@ const expanded = ref({});
 const galleryOpen = ref(false);
 const videoOpen = ref(false);
 const pageVisible = ref(true);
+const instance = getCurrentInstance();
 const stageFailed = ref({});
 const stageRetryKey = ref({});
+const stageImageSizes = ref({});
+const stageViewport = ref({ width: 390, height: 812 });
+const measuredStageWidth = ref(0);
+
+function measureStageViewport() {
+  try {
+    const info = uni.getSystemInfoSync();
+    if (info?.windowWidth > 0 && info?.windowHeight > 0) {
+      stageViewport.value = { width: Math.min(info.windowWidth, 760), height: info.windowHeight };
+      return;
+    }
+  } catch {}
+  // #ifdef H5
+  if (typeof window !== 'undefined' && window.innerWidth > 0 && window.innerHeight > 0) {
+    stageViewport.value = { width: Math.min(window.innerWidth, 760), height: window.innerHeight };
+  }
+  // #endif
+}
+
+function measureStageRect() {
+  measureStageViewport();
+  nextTick(() => {
+    try {
+      const query = instance?.proxy
+        ? uni.createSelectorQuery().in(instance.proxy)
+        : uni.createSelectorQuery();
+      query.select('.product-stage').boundingClientRect(rect => {
+        if (rect?.width > 0) {
+          measuredStageWidth.value = Math.round(rect.width);
+        }
+      }).exec();
+    } catch {}
+  });
+}
+measureStageViewport();
 
 const product = computed(() => state.products.find(p => p.id === id.value));
 const productInStock = computed(() => productHasStock(product.value));
@@ -302,6 +341,22 @@ const thumbScrollTarget = computed(() =>
     ? 'product-thumb-video'
     : `product-thumb-${galleryIndex.value}`
 );
+const primaryStageSize = computed(() =>
+  resolvePrimaryStageSize(gallery.value, stageImageSizes.value, stageFailed.value)
+);
+const effectiveStageWidth = computed(() =>
+  measuredStageWidth.value > 0 ? measuredStageWidth.value : stageViewport.value.width
+);
+const stageHeight = computed(() =>
+  detailStageHeight({
+    stageWidth: effectiveStageWidth.value,
+    windowHeight: stageViewport.value.height,
+    imageWidth: primaryStageSize.value?.width || 0,
+    imageHeight: primaryStageSize.value?.height || 0,
+    hasVideo: Boolean(product.value?.videoUrl)
+  })
+);
+const stageStyle = computed(() => ({ height: `${stageHeight.value}px` }));
 
 function syncDefaultSelection() {
   if (!product.value) return;
@@ -324,8 +379,9 @@ watch(id, () => {
   syncDefaultSelection();
 });
 
-watch(product, () => {
+watch(product, next => {
   syncDefaultSelection();
+  if (next) measureStageRect();
 }, { immediate: true });
 
 watch(color, nextColor => {
@@ -362,6 +418,14 @@ const related = computed(() =>
   )
 );
 
+function onStageImageLoad(url, event) {
+  const width = Number(event?.detail?.width) || 0;
+  const height = Number(event?.detail?.height) || 0;
+  if (width > 0 && height > 0) {
+    stageImageSizes.value = { ...stageImageSizes.value, [url]: { width, height } };
+  }
+}
+
 function onStageImageError(url) {
   stageFailed.value = { ...stageFailed.value, [url]: true };
 }
@@ -386,7 +450,21 @@ async function refresh() {
 
 onLoad(options => {
   id.value = Number(options.id);
+  measureStageRect();
   refresh();
+});
+
+onMounted(() => {
+  measureStageRect();
+  // #ifdef H5
+  if (typeof window !== 'undefined') window.addEventListener('resize', measureStageRect);
+  // #endif
+});
+
+onUnmounted(() => {
+  // #ifdef H5
+  if (typeof window !== 'undefined') window.removeEventListener('resize', measureStageRect);
+  // #endif
 });
 
 onBackPress(() => {
@@ -400,7 +478,10 @@ onBackPress(() => {
   }
 });
 
-onShow(() => { pageVisible.value = true; });
+onShow(() => {
+  pageVisible.value = true;
+  measureStageRect();
+});
 onHide(() => {
   pageVisible.value = false;
   videoOpen.value = false;

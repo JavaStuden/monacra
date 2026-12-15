@@ -12,7 +12,9 @@ import {
   colorTotalStock,
   pickInitialColor,
   pickValidSize,
-  variantStockStatus
+  variantStockStatus,
+  resolvePrimaryStageSize,
+  detailStageHeight
 } from '../src/core/product-detail.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -141,4 +143,84 @@ test('Product detail page prioritizes price/title above fold, supports image ret
 
   const gallerySource = fs.readFileSync(path.join(root, 'src', 'components', 'ProductGallery.vue'), 'utf8');
   assert.equal(/photos\.value\.join\('\|'\)/.test(gallerySource), true, 'ProductGallery must reset zoom and error state when photo list changes');
+});
+
+test('detailStageHeight adapts to near-square, landscape, portrait, and narrow iPhone viewports without cropping', () => {
+  // Near-square 1100x1034 (exact reported ratio) eliminates side margins across mobile widths
+  assert.equal(detailStageHeight({ stageWidth: 320, windowHeight: 568, imageWidth: 1100, imageHeight: 1034 }), 301);
+  assert.equal(detailStageHeight({ stageWidth: 375, windowHeight: 812, imageWidth: 1100, imageHeight: 1034 }), 353);
+  assert.equal(detailStageHeight({ stageWidth: 390, windowHeight: 844, imageWidth: 1100, imageHeight: 1034 }), 367);
+  assert.equal(detailStageHeight({ stageWidth: 430, windowHeight: 932, imageWidth: 1100, imageHeight: 1034 }), 404);
+
+  // Landscape 1600x1000 fits naturally on 375-430px and preserves room for video overlay when present
+  assert.equal(detailStageHeight({ stageWidth: 375, windowHeight: 812, imageWidth: 1600, imageHeight: 1000 }), 234);
+  assert.equal(detailStageHeight({ stageWidth: 390, windowHeight: 844, imageWidth: 1600, imageHeight: 1000 }), 244);
+  assert.equal(detailStageHeight({ stageWidth: 320, windowHeight: 568, imageWidth: 1600, imageHeight: 1000, hasVideo: false }), 210);
+  assert.equal(detailStageHeight({ stageWidth: 320, windowHeight: 568, imageWidth: 1600, imageHeight: 1000, hasVideo: true }), 240);
+
+  // Portrait & ultra-tall photos clamp to viewport-safe maxHeight so price/title remain reachable
+  assert.equal(detailStageHeight({ stageWidth: 320, windowHeight: 568, imageWidth: 1000, imageHeight: 1250 }), 307);
+  assert.equal(detailStageHeight({ stageWidth: 375, windowHeight: 812, imageWidth: 1000, imageHeight: 1250 }), 438);
+  assert.equal(detailStageHeight({ stageWidth: 390, windowHeight: 844, imageWidth: 900, imageHeight: 1600 }), 456);
+  assert.equal(detailStageHeight({ stageWidth: 430, windowHeight: 932, imageWidth: 900, imageHeight: 1600 }), 480);
+
+  // Fallback before @load fires, narrower padded container, and wide desktop clamping
+  assert.equal(detailStageHeight({ stageWidth: 390, windowHeight: 844 }), 367);
+  assert.equal(detailStageHeight({ stageWidth: 343, windowHeight: 812, imageWidth: 1100, imageHeight: 1034 }), 322);
+  assert.equal(detailStageHeight({ stageWidth: 1024, windowHeight: 900, imageWidth: 1100, imageHeight: 1034 }), 480);
+
+  // Verify 1100x1034 renders with virtually 0% horizontal whitespace at 375/390/430px
+  for (const [w, h] of [[375, 812], [390, 844], [430, 932]]) {
+    const stageH = detailStageHeight({ stageWidth: w, windowHeight: h, imageWidth: 1100, imageHeight: 1034 });
+    const renderedWidth = Math.min(w, stageH * (1100 / 1034));
+    const sideWhitespaceRatio = (w - renderedWidth) / w;
+    assert.ok(sideWhitespaceRatio < 0.01, `Expected <1% horizontal whitespace at ${w}px, got ${(sideWhitespaceRatio * 100).toFixed(2)}%`);
+  }
+});
+
+test('Mixed aspect ratios in one product stay height-locked to primary photo with zero swipe jump', () => {
+  const mixedGallery = [
+    { url: img(1) }, // 1100x1034 near-square
+    { url: img(2) }, // 1600x1000 landscape
+    { url: img(3) }, // 1000x1250 portrait
+    { url: img(4) }  // 900x1600 tall portrait
+  ];
+  const sizes = {
+    [img(1)]: { width: 1100, height: 1034 },
+    [img(2)]: { width: 1600, height: 1000 },
+    [img(3)]: { width: 1000, height: 1250 },
+    [img(4)]: { width: 900, height: 1600 }
+  };
+
+  // Regardless of which slide the user swipes to, resolved primary size and stageHeight stay constant
+  const resolved = resolvePrimaryStageSize(mixedGallery, sizes, {});
+  assert.deepEqual(resolved, { width: 1100, height: 1034 });
+  const heights = mixedGallery.map(() =>
+    detailStageHeight({ stageWidth: 390, windowHeight: 844, imageWidth: resolved.width, imageHeight: resolved.height })
+  );
+  assert.deepEqual(heights, [367, 367, 367, 367]);
+
+  // If slide 2 finishes loading before slide 1, do not jump prematurely to slide 2's landscape ratio
+  assert.equal(resolvePrimaryStageSize(mixedGallery, { [img(2)]: sizes[img(2)] }, {}), null);
+
+  // If primary slide fails to load, fall back cleanly to the first available loaded slide
+  assert.deepEqual(resolvePrimaryStageSize(mixedGallery, sizes, { [img(1)]: true }), { width: 1600, height: 1000 });
+});
+
+test('Product detail stage displays complete uncropped photos while outer cards and thumbnails keep full-bleed aspectFill', () => {
+  const cardSource = fs.readFileSync(path.join(root, 'src', 'components', 'ProductCard.vue'), 'utf8');
+  assert.match(cardSource, /class="product-image"[\s\S]*mode="aspectFill"/, 'ProductCard keeps full-bleed aspectFill without edge margins');
+
+  const categoriesSource = fs.readFileSync(path.join(root, 'src', 'pages', 'categories', 'index.vue'), 'utf8');
+  assert.match(categoriesSource, /class="subcategories"[\s\S]*mode="aspectFill"/, 'Categories preview cards keep full-bleed aspectFill without edge margins');
+
+  const detailSource = fs.readFileSync(path.join(root, 'src', 'pages', 'product', 'index.vue'), 'utf8');
+  assert.match(detailSource, /createSelectorQuery\(\)/, 'Detail stage must measure real rendered .product-stage width');
+  assert.match(detailSource, /\.select\('\.product-stage'\)\.boundingClientRect/, 'Selector query must target .product-stage rect');
+  assert.match(detailSource, /resolvePrimaryStageSize/, 'Detail stage must lock height to primary photo to avoid swipe jumps');
+  assert.match(detailSource, /class="product-stage" :style="stageStyle"/, 'Detail stage must bind adaptive height style');
+  assert.match(detailSource, /class="detail-gallery" :style="stageStyle"/, 'Detail swiper must match adaptive stage height');
+  assert.match(detailSource, /@load="onStageImageLoad\(photo\.url, \$event\)"/, 'Detail stage must measure natural image dimensions on load');
+  assert.match(detailSource, /class="detail-image"[\s\S]*mode="aspectFit"/, 'Detail stage image must stay aspectFit');
+  assert.match(detailSource, /class="thumbnail-image"[\s\S]*mode="aspectFill"/, 'Compact thumbnails keep aspectFill');
 });

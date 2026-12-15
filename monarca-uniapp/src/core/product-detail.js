@@ -85,3 +85,57 @@ export function variantStockStatus(product, colorKey, sizeKey) {
   }
   return { kind: 'in_stock', count, lowStock: false };
 }
+
+export function resolvePrimaryStageSize(gallery = [], imageSizes = {}, failedMap = {}) {
+  if (!Array.isArray(gallery) || !gallery.length) return null;
+  const primaryUrl = gallery[0]?.url || '';
+  if (primaryUrl && !failedMap?.[primaryUrl]) {
+    const primarySize = imageSizes?.[primaryUrl];
+    if (primarySize?.width > 0 && primarySize?.height > 0) return primarySize;
+    return null;
+  }
+  for (const item of gallery) {
+    const url = item?.url || '';
+    if (!url || failedMap?.[url]) continue;
+    const size = imageSizes?.[url];
+    if (size?.width > 0 && size?.height > 0) return size;
+  }
+  return null;
+}
+
+export function detailStageHeight({
+  stageWidth,
+  windowHeight = 812,
+  imageWidth = 0,
+  imageHeight = 0,
+  hasVideo = false
+} = {}) {
+  const width = Number.isFinite(Number(stageWidth)) && Number(stageWidth) > 0
+    ? Number(stageWidth)
+    : 390;
+  const vh = Number.isFinite(Number(windowHeight)) && Number(windowHeight) > 0
+    ? Number(windowHeight)
+    : 812;
+
+  const minHeight = hasVideo
+    ? Math.min(300, Math.max(240, Math.round(width * 0.64)))
+    : Math.min(280, Math.max(210, Math.round(width * 0.58)));
+  const maxHeight = Math.max(
+    minHeight,
+    Math.min(
+      Math.round(width * 1.25),
+      Math.round(vh * 0.54),
+      480
+    )
+  );
+
+  const iw = Number(imageWidth);
+  const ih = Number(imageHeight);
+  if (!(iw > 0) || !(ih > 0)) {
+    const fallback = Math.round(width * 0.94);
+    return Math.max(minHeight, Math.min(maxHeight, fallback));
+  }
+
+  const naturalHeight = Math.round(width * (ih / iw));
+  return Math.max(minHeight, Math.min(maxHeight, naturalHeight));
+}
