@@ -8,6 +8,10 @@
   <false/>
   <key>FacebookAutoLogAppEventsEnabled</key>
   <false/>
+  <key>FBSDKAutoLogMetaDataEnabled</key>
+  <false/>
+  <key>FBSDKAutoLogProductImprovementEnabled</key>
+  <false/>
   <key>FacebookAppID</key>
   <string>2721478064974989</string>
   <key>FacebookAdvertiserIDCollectionEnabled</key>

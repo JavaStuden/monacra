@@ -53,7 +53,21 @@ public final class MonarcaMetaEventsNative {
     static func setConsent(_ enabled: Bool) -> Bool {
         return onMain {
             hasConsent = enabled && isConfigured() && trackingStatus() == "authorized"
+            if initialized {
+                applyTrackingConsent()
+            }
             return !enabled || hasConsent
+        }
+    }
+
+    private static func applyTrackingConsent() {
+        let allowed = hasConsent && trackingStatus() == "authorized"
+        Settings.shared.isAutoLogAppEventsEnabled = allowed
+        Settings.shared.isAdvertiserIDCollectionEnabled = allowed
+        if #available(iOS 17.0, *) {
+            // Meta reads App Tracking Transparency status directly on iOS 17 and later.
+        } else {
+            Settings.shared.isAdvertiserTrackingEnabled = allowed
         }
     }
 
@@ -70,15 +84,18 @@ public final class MonarcaMetaEventsNative {
             guard maySend() else { return false }
             if !initialized {
                 ApplicationDelegate.shared.initializeSDK()
-                // Keep automatic lifecycle logging and scheduled flushes off after opt-out.
-                Settings.shared.isAutoLogAppEventsEnabled = false
-                Settings.shared.isAdvertiserIDCollectionEnabled = false
+                // Initialization only occurs after in-app consent and ATT authorization.
+                applyTrackingConsent()
                 AppEvents.shared.flushBehavior = .explicitOnly
                 initialized = true
             }
             guard maySend() else { return false }
+            // Queue the flush after CoreKit's main-queue activation restore.
             AppEvents.shared.activateApp()
-            AppEvents.shared.flush()
+            DispatchQueue.main.async {
+                guard maySend() else { return }
+                AppEvents.shared.flush()
+            }
             return true
         }
     }

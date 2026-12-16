@@ -28,14 +28,22 @@ const failures = [];
 const metaDir = path.join(sourceRoot, 'uni_modules/monarca-facebook-events/utssdk/app-ios');
 const metaPlist = fs.readFileSync(path.join(metaDir, 'info.plist'), 'utf8');
 const metaConfig = JSON.parse(fs.readFileSync(path.join(metaDir, 'config.json'), 'utf8'));
+const metaCoreDependency = metaConfig['dependencies-spms']?.find(dependency => dependency.name === 'FacebookCore');
+if (metaCoreDependency?.url !== 'https://github.com/facebook/facebook-ios-sdk.git' ||
+    metaCoreDependency?.kind !== 'exactVersion' ||
+    metaCoreDependency?.version !== '19.0.1') {
+  failures.push('Use the pinned Meta FacebookCore 19.0.1 Swift package');
+}
 if (!metaConfig.frameworks?.includes('AppTrackingTransparency.framework') ||
     !/<key>NSUserTrackingUsageDescription<\/key>\s*<string>[^<]*Meta[^<]*<\/string>/.test(metaPlist)) {
   failures.push('Missing iOS ATT framework or purpose string');
 }
 if (!/<key>FacebookAutoLogAppEventsEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
     !/<key>FacebookAdvertiserIDCollectionEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+    !/<key>FBSDKAutoLogMetaDataEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+    !/<key>FBSDKAutoLogProductImprovementEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
     manifest['app-plus']?.distribute?.ios?.idfa !== false) {
-  failures.push('Automatic Meta events and IDFA collection must stay off');
+  failures.push('Meta data collection must default off until explicit consent');
 }
 if (metaPlist.includes('FacebookClientToken')) failures.push('Keep the client token out of the source plugin plist');
 for (const file of sourceFiles) {

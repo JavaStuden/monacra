@@ -113,10 +113,21 @@ test('Write failures keep sharing off and a failed native purchase can retry', a
 });
 
 test('iOS native gate and settings entry survive the uni-app shared App build', () => {
+  const metaConfig = JSON.parse(read('uni_modules/monarca-facebook-events/utssdk/app-ios/config.json'));
+  assert.deepEqual(metaConfig['dependencies-spms'], [{
+    name: 'FacebookCore',
+    url: 'https://github.com/facebook/facebook-ios-sdk.git',
+    kind: 'exactVersion',
+    version: '19.0.1'
+  }]);
   assert.match(swift, /ATTrackingManager\.requestTrackingAuthorization/);
   assert.match(swift, /UIApplication\.shared\.applicationState == \.active/);
   assert.match(swift, /guard hasConsent, ATTrackingManager\.trackingAuthorizationStatus == \.authorized/);
+  assert.match(swift, /hasConsent = enabled && isConfigured\(\) && trackingStatus\(\) == "authorized"[\s\S]*if initialized \{\s*applyTrackingConsent\(\)/);
+  assert.match(swift, /Settings\.shared\.isAutoLogAppEventsEnabled = allowed[\s\S]*Settings\.shared\.isAdvertiserIDCollectionEnabled = allowed[\s\S]*Settings\.shared\.isAdvertiserTrackingEnabled = allowed/);
+  assert.match(swift, /initializeSDK\(\)[\s\S]*applyTrackingConsent\(\)/);
   assert.match(swift, /guard maySend\(\)[\s\S]*initializeSDK\(/);
+  assert.match(swift, /AppEvents\.shared\.activateApp\(\)\s*DispatchQueue\.main\.async\s*\{\s*guard maySend\(\) else \{ return \}\s*AppEvents\.shared\.flush\(\)/);
   assert.match(swift, /guard initialized, maySend\(\)[\s\S]*logPurchase\(amount:/);
   assert.doesNotMatch(swift, /isAutoLogAppEventsEnabled = true|isAdvertiserIDCollectionEnabled = true/);
   const page = read('pages/settings/index.vue');

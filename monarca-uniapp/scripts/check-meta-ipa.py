@@ -24,6 +24,9 @@ def check(ipa):
         frameworks = base + "Frameworks/"
         bridge = "unimoduleMonarcaFacebookEvents"
         native = archive.read(frameworks + bridge + ".framework/" + bridge)
+        core_info = plistlib.loads(
+            archive.read(frameworks + "FBSDKCoreKit.framework/Info.plist")
+        )
         skan = {entry.get("SKAdNetworkIdentifier") for entry in info.get("SKAdNetworkItems", [])}
         checks = {
             "ZIP integrity": len(names) == len(set(names)) and archive.testzip() is None,
@@ -34,10 +37,13 @@ def check(ipa):
                 and info.get("NSUserTrackingUsageDescription") == config["NSUserTrackingUsageDescription"],
             "ATT native bridge": b"ATTrackingManager" in native and b"requestTrackingAuthorization" in native,
             "Meta SDK": frameworks + "FBSDKCoreKit.framework/FBSDKCoreKit" in names,
+            "Meta SDK version": core_info.get("CFBundleVersion") == "19.0.1",
             "Meta App ID": info.get("FacebookAppID") == config["FacebookAppID"],
             "Client token matches local configuration": bool(expected) and info.get("FacebookClientToken") == expected,
             "Automatic events disabled": info.get("FacebookAutoLogAppEventsEnabled") is False,
             "IDFA collection disabled": info.get("FacebookAdvertiserIDCollectionEnabled") is False,
+            "Meta metadata collection disabled": info.get("FBSDKAutoLogMetaDataEnabled") is False
+                and info.get("FBSDKAutoLogProductImprovementEnabled") is False,
             "SKAdNetwork": info.get("FacebookSKAdNetworkReportEnabled") is True
                 and all(entry["SKAdNetworkIdentifier"] in skan for entry in config["SKAdNetworkItems"]),
             "Settings controls": all(js.count(key) >= 2 for key in (b"metaAdsConsent", b"metaAdsStop", b"metaAdsDisclosure")),
