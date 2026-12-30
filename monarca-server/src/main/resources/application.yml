@@ -75,6 +75,16 @@ monarca:
     admin-origin: "${MONARCA_ADMIN_ORIGIN:https://itsmonarca.com}"
     admin-token: "${MONARCA_ADMIN_TOKEN:}"
     product-admin-token: "${MONARCA_PRODUCT_ADMIN_TOKEN:${MONARCA_ADMIN_TOKEN:}}"
+  photo-search:
+    model:
+      # Marqo FashionSigLIP (Apache-2.0), a fashion-trained image model, int8 ONNX (~94 MB).
+      # Downloaded once into the directory below on first start; search uses colour matching until it is ready.
+      enabled: "${MONARCA_PHOTO_MODEL_ENABLED:true}"
+      directory: "${MONARCA_PHOTO_MODEL_DIR:./data/photo-search-model}"
+      url: "${MONARCA_PHOTO_MODEL_URL:https://huggingface.co/Marqo/marqo-fashionSigLIP/resolve/main/onnx/vision_model_quantized.onnx}"
+      preprocessor-url: "${MONARCA_PHOTO_MODEL_PREPROCESSOR_URL:https://huggingface.co/Marqo/marqo-fashionSigLIP/resolve/main/preprocessor_config.json}"
+      # CPU threads per photo; keep low so indexing never slows the shop.
+      threads: "${MONARCA_PHOTO_MODEL_THREADS:2}"
 
 stripe:
   secret-key: "${STRIPE_SECRET_KEY:}"
