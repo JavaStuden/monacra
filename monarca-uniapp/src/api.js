@@ -45,6 +45,7 @@ export const api = {
   product: id => request(`/products/${id}`),
   productView: id => request(`/products/${encodeURIComponent(id)}/view`, 'POST'),
   categories: () => request('/categories'),
+  config: () => request('/config'),
   photoSearch: (filePath, gender, limit = 8) => upload(`/photo-search?gender=${encodeURIComponent(gender)}&limit=${limit}`, filePath),
   quote: (items, couponCode) => request('/checkout/quote', 'POST', { items, couponCode }),
   checkout: payload => request('/payments/stripe/checkout-session', 'POST', payload),
