@@ -39,6 +39,26 @@ export function toggleCartLineSelected(cart, targetLine, selected) {
   return cart.map(item => (lineKey(item) === targetKey ? { ...item, selected: !!selected } : item));
 }
 
+export function replaceCartLineVariant(cart, targetLine, variant, product) {
+  const targetKey = lineKey(targetLine);
+  const current = cart.find(item => lineKey(item) === targetKey);
+  if (!current) return null;
+
+  const replacement = { ...current, color: variant.color, size: variant.size };
+  const nextKey = lineKey(replacement);
+  const duplicate = nextKey === targetKey ? null : cart.find(item => lineKey(item) === nextKey);
+  if (duplicate) {
+    replacement.qty = Number(current.qty) + Number(duplicate.qty);
+    replacement.selected = current.selected !== false || duplicate.selected !== false;
+  }
+  if (!validateVariant(product, replacement)) return null;
+  if (nextKey === targetKey) return cart;
+
+  return cart
+    .filter(item => item !== duplicate)
+    .map(item => item === current ? replacement : item);
+}
+
 export function removeCartLine(cart, targetLine) {
   if (!Array.isArray(cart) || !targetLine) return cart || [];
   const targetKey = lineKey(targetLine);

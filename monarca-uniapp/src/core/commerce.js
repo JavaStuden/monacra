@@ -17,6 +17,11 @@ export function safeImage(value) {
   if (typeof value !== 'string') return '';
   return /^\/api\/v1\/product-images\/[a-f0-9-]{36}\.(jpg|png)$/.test(value) ? ORIGIN + value : '';
 }
+// Keep originals in product data for colour matching, zoom and video posters.
+export function thumbnailUrl(url) {
+  return typeof url === 'string' && url.startsWith(ORIGIN + '/api/v1/product-images/') && !url.includes('?')
+    ? `${url}?thumb=1` : url;
+}
 export function safeVideo(value) {
   return typeof value === 'string' && /^\/api\/v1\/product-videos\/[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}\.mp4$/.test(value) ? ORIGIN + value : '';
 }
@@ -89,7 +94,7 @@ export function consumePurchasedLines(cart, purchased) {
   return result.filter(x => x.qty > 0);
 }
 export function checkoutFingerprint(payload) { return JSON.stringify(payload); }
-export const HOME_BATCH_SIZE = 12;
+export const HOME_BATCH_SIZE = 24;
 export const productSource = product => product?.fulfillmentSource === 'china' || product?.fulfillment === 'preorder' ? 'china' : 'iraq';
 export function compareProductRecency(a, b) {
   const timestamp = product => {
@@ -98,10 +103,37 @@ export function compareProductRecency(a, b) {
   };
   return timestamp(b) - timestamp(a) || Number(b?.id) - Number(a?.id);
 }
-export function filterHomeProducts(products, department = 'women', source = 'all') {
+function productFeedWeight(product, now) {
+  const listedAt = Date.parse(product?.createdAt || product?.updatedAt || '');
+  const ageDays = Number.isFinite(listedAt) ? Math.max(0, (now - listedAt) / 86400000) : 365;
+  const freshness = Math.exp(-ageDays / 7) * 2.5;
+  const sales = Math.log1p(Math.max(0, Number(product?.salesCount) || 0)) * 0.55;
+  const views = Math.log1p(Math.max(0, Number(product?.viewCount) || 0)) * 0.3;
+  return 1 + freshness + sales + views;
+}
+function seededUnit(seed, productId) {
+  let hash = 2166136261;
+  const value = `${seed}:${productId}`;
+  for (let index = 0; index < value.length; index++) {
+    hash ^= value.charCodeAt(index);
+    hash = Math.imul(hash, 16777619);
+  }
+  return ((hash >>> 0) + 1) / 4294967297;
+}
+export function rankProducts(products, seed, now = Date.now()) {
+  const value = String(seed ?? '');
+  return (Array.isArray(products) ? products : [])
+    .map(product => ({
+      product,
+      score: Math.pow(seededUnit(value, product?.id), 1 / productFeedWeight(product, now))
+    }))
+    .sort((a, b) => b.score - a.score || compareProductRecency(a.product, b.product))
+    .map(entry => entry.product);
+}
+export function filterHomeProducts(products, department = 'women', source = 'all', seed = null) {
   const eligible = (Array.isArray(products) ? products : []).filter(p => matchesDepartment(p, department));
   const filtered = source === 'iraq' || source === 'china' ? eligible.filter(p => productSource(p) === source) : eligible;
-  return filtered.sort(compareProductRecency);
+  return seed == null ? filtered.sort(compareProductRecency) : rankProducts(filtered, seed);
 }
 export function relatedProducts(products, current, department = 'women', limit = 4) {
   if (!current || !Array.isArray(products)) return [];

@@ -1,12 +1,10 @@
 {
   "deploymentTarget": "15.0",
   "frameworks": ["AppTrackingTransparency.framework"],
-  "dependencies-spms": [
+  "dependencies-pods": [
     {
-      "name": "FacebookCore",
-      "url": "https://github.com/facebook/facebook-ios-sdk.git",
-      "kind": "exactVersion",
-      "version": "19.0.1"
+      "name": "FBSDKCoreKit",
+      "version": "18.0.3"
     }
   ]
 }

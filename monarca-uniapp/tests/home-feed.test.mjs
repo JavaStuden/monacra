@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { HOME_BATCH_SIZE, filterHomeProducts, normalizeProduct, relatedProducts } from '../src/core/commerce.js';
+import { HOME_BATCH_SIZE, filterHomeProducts, normalizeProduct, relatedProducts, rankProducts } from '../src/core/commerce.js';
 
 const buildSampleCatalog = () => Array.from({ length: 28 }, (_, i) => normalizeProduct({
   id: i + 1,
@@ -48,6 +48,42 @@ test('Recently updated items move ahead of newer IDs in the home feed', () => {
 
   assert.equal(women[0].id, catalog[0].id);
   assert.ok(women.findIndex(product => product.id === catalog.at(-1).id) < women.findIndex(product => product.id === catalog[1].id));
+});
+
+test('Seeded recommendations are repeatable within a visit and rotate between visits', () => {
+  const catalog = buildSampleCatalog();
+  const firstVisit = rankProducts(catalog, 'visit-one', Date.parse('2026-12-16T00:00:00Z')).map(product => product.id);
+  const sameVisit = rankProducts(catalog, 'visit-one', Date.parse('2026-12-16T00:00:00Z')).map(product => product.id);
+  const nextVisit = rankProducts(catalog, 'visit-two', Date.parse('2026-12-16T00:00:00Z')).map(product => product.id);
+
+  assert.deepEqual(firstVisit, sameVisit);
+  assert.notDeepEqual(firstVisit, nextVisit);
+});
+
+test('Recent products and items with paid sales or detail views rank near the top more often', () => {
+  const now = Date.parse('2026-12-16T00:00:00Z');
+  const catalog = Array.from({ length: 40 }, (_, index) => normalizeProduct({
+    id: index + 1,
+    name: `Piece ${index + 1}`,
+    price: 30,
+    gender: 'women',
+    createdAt: index === 0 ? '2026-12-15T00:00:00' : '2026-01-01T00:00:00',
+    salesCount: index === 1 ? 120 : 0,
+    viewCount: index === 2 ? 500 : 0
+  }));
+  let recentTopCount = 0;
+  let salesTopCount = 0;
+  let viewsTopCount = 0;
+  for (let visit = 0; visit < 120; visit++) {
+    const topIds = rankProducts(catalog, `visit-${visit}`, now).slice(0, 8).map(product => product.id);
+    if (topIds.includes(1)) recentTopCount++;
+    if (topIds.includes(2)) salesTopCount++;
+    if (topIds.includes(3)) viewsTopCount++;
+  }
+
+  assert.ok(recentTopCount > 40);
+  assert.ok(salesTopCount > 35);
+  assert.ok(viewsTopCount > 30);
 });
 
 test('Related products prioritize the same category, source and nearby price', () => {

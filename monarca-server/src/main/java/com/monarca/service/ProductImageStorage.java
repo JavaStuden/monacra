@@ -9,6 +9,7 @@ import javax.imageio.ImageReadParam;
 import javax.imageio.ImageReader;
 import javax.imageio.stream.MemoryCacheImageInputStream;
 import java.awt.image.BufferedImage;
+import java.awt.RenderingHints;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -25,9 +26,11 @@ public class ProductImageStorage {
     private static final long MAX_PIXELS = 20_000_000;
 
     private final Path directory;
+    private final Object[] thumbnailLocks = new Object[8];
 
     public ProductImageStorage(@Value("${monarca.product-images.directory:./data/product-images}") String directory) {
         this.directory = Path.of(directory).toAbsolutePath().normalize();
+        java.util.Arrays.setAll(thumbnailLocks, i -> new Object());
     }
 
     public String store(MultipartFile upload) throws IOException {
@@ -92,10 +95,74 @@ public class ProductImageStorage {
         return Files.isRegularFile(file, java.nio.file.LinkOption.NOFOLLOW_LINKS) ? file : null;
     }
 
+    // Only validated, immutable catalogue filenames reach the derivative cache.
+    Path cacheDirectory() {
+        return directory.resolve(".catalog-v1");
+    }
+
+    public Path thumbnail(String filename) throws IOException {
+        Path source = find(filename);
+        if (source == null) return null;
+        Path target = cacheDirectory().resolve(filename);
+        if (Files.isRegularFile(target)) return target;
+        synchronized (thumbnailLocks[Math.floorMod(filename.hashCode(), thumbnailLocks.length)]) {
+            if (Files.isRegularFile(target)) return target;
+            BufferedImage image = readReduced(source);
+            if (image == null) return source;
+            Files.createDirectories(cacheDirectory());
+            Path temp = Files.createTempFile(cacheDirectory(), "thumb-", ".tmp");
+            try {
+                String format = filename.endsWith(".png") ? "png" : "jpg";
+                if (!ImageIO.write(image, format, temp.toFile()) || Files.size(temp) >= Files.size(source)) {
+                    return source;
+                }
+                Files.move(temp, target, StandardCopyOption.ATOMIC_MOVE);
+                return target;
+            } finally {
+                Files.deleteIfExists(temp);
+            }
+        }
+    }
+
+    private static BufferedImage readReduced(Path source) throws IOException {
+        try (var input = ImageIO.createImageInputStream(source.toFile())) {
+            if (input == null) return null;
+            var readers = ImageIO.getImageReaders(input);
+            if (!readers.hasNext()) return null;
+            ImageReader reader = readers.next();
+            try {
+                reader.setInput(input, true, true);
+                int width = reader.getWidth(0);
+                int height = reader.getHeight(0);
+                int side = Math.max(width, height);
+                if (side <= 400 || side > MAX_INPUT_SIDE || (long) width * height > MAX_PIXELS) return null;
+                var params = reader.getDefaultReadParam();
+                int sample = Math.max(1, side / 600);
+                params.setSourceSubsampling(sample, sample, 0, 0);
+                BufferedImage decoded = reader.read(0, params);
+                int type = decoded.getColorModel().hasAlpha() ? BufferedImage.TYPE_INT_ARGB : BufferedImage.TYPE_INT_RGB;
+                var result = new BufferedImage(Math.max(1, Math.round(width * 400f / side)),
+                        Math.max(1, Math.round(height * 400f / side)), type);
+                var graphics = result.createGraphics();
+                try {
+                    graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
+                    graphics.drawImage(decoded, 0, 0, result.getWidth(), result.getHeight(), null);
+                } finally {
+                    graphics.dispose();
+                }
+                return result;
+            } finally {
+                reader.dispose();
+            }
+        }
+    }
+
     public void discard(String url) throws IOException {
         Path file = find(url.substring(URL_PREFIX.length()));
         if (file != null) {
             Files.deleteIfExists(file);
+            Files.deleteIfExists(cacheDirectory().resolve(file.getFileName()));
+            Files.deleteIfExists(cacheDirectory().resolve(file.getFileName() + ".features"));
         }
     }
 }

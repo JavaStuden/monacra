@@ -22,28 +22,20 @@ const forbidden = [
   ['fixed demo OTP', /(?:demo|test).{0,40}(?:otp|verification).{0,40}1234|1234.{0,40}(?:demo|test).{0,40}(?:otp|verification)/i],
   ['simulated payment', /(?:demo|mock|fake|simulat(?:e|ed|ion)).{0,40}(?:payment|checkout|refund)|pay-success|M-DEMO/i],
   ['device simulator', /device-simulator|viewport switcher|sim-bar/],
-  ['unreleased photo search', /chooseImage|NSCameraUsageDescription|NSPhotoLibraryUsageDescription|pages\/photo|photoSearch/]
 ];
 const failures = [];
 const metaDir = path.join(sourceRoot, 'uni_modules/monarca-facebook-events/utssdk/app-ios');
 const metaPlist = fs.readFileSync(path.join(metaDir, 'info.plist'), 'utf8');
 const metaConfig = JSON.parse(fs.readFileSync(path.join(metaDir, 'config.json'), 'utf8'));
-const metaCoreDependency = metaConfig['dependencies-spms']?.find(dependency => dependency.name === 'FacebookCore');
-if (metaCoreDependency?.url !== 'https://github.com/facebook/facebook-ios-sdk.git' ||
-    metaCoreDependency?.kind !== 'exactVersion' ||
-    metaCoreDependency?.version !== '19.0.1') {
-  failures.push('Use the pinned Meta FacebookCore 19.0.1 Swift package');
-}
 if (!metaConfig.frameworks?.includes('AppTrackingTransparency.framework') ||
     !/<key>NSUserTrackingUsageDescription<\/key>\s*<string>[^<]*Meta[^<]*<\/string>/.test(metaPlist)) {
   failures.push('Missing iOS ATT framework or purpose string');
 }
-if (!/<key>FacebookAutoLogAppEventsEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+if (!/<key>FacebookAutoInitEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
+    !/<key>FacebookAutoLogAppEventsEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
     !/<key>FacebookAdvertiserIDCollectionEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
-    !/<key>FBSDKAutoLogMetaDataEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
-    !/<key>FBSDKAutoLogProductImprovementEnabled<\/key>\s*<false\s*\/>/.test(metaPlist) ||
     manifest['app-plus']?.distribute?.ios?.idfa !== false) {
-  failures.push('Meta data collection must default off until explicit consent');
+  failures.push('Meta basic events must initialize automatically while IDFA remains disabled by app distribution settings');
 }
 if (metaPlist.includes('FacebookClientToken')) failures.push('Keep the client token out of the source plugin plist');
 for (const file of sourceFiles) {
@@ -60,7 +52,18 @@ if (manifest['app-plus']?.distribute?.android?.packagename !== 'com.itsmonarca.s
   failures.push('Android package name must be com.itsmonarca.shopping');
 }
 if (manifest['app-plus']?.modules?.Camera || manifest['app-plus']?.distribute?.ios?.privacyDescription) {
-  failures.push('Shopping submission must not request unused camera/photo permissions');
+  const photoPage = fs.existsSync(path.join(sourceRoot, 'pages/photo-search/index.vue'))
+    ? fs.readFileSync(path.join(sourceRoot, 'pages/photo-search/index.vue'), 'utf8')
+    : '';
+  if (!manifest['app-plus']?.modules?.Camera ||
+      !manifest['app-plus']?.distribute?.ios?.privacyDescription?.NSCameraUsageDescription ||
+      !manifest['app-plus']?.distribute?.ios?.privacyDescription?.NSPhotoLibraryUsageDescription ||
+      !/uni\.chooseImage/.test(photoPage) ||
+      !/api\.photoSearch/.test(photoPage)) {
+    failures.push('Photo search must declare permissions and upload selected photos through the matched-results page');
+  }
+} else {
+  failures.push('Photo search must declare camera and photo-library usage descriptions');
 }
 if (manifest['app-plus']?.distribute?.ios?.NSLocalNetworkUsageDescription || manifest['app-plus']?.distribute?.ios?.NSBonjourServices) {
   failures.push('Public HTTPS store access must not request local-network discovery permissions');

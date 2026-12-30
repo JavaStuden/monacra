@@ -5,7 +5,7 @@
       :key="layer"
       :src="layerSource(layer)"
       mode="aspectFill"
-      :class="{ active: layer === activeLayer }"
+      :class="{ active: layer === activeLayer && loaded[layer] === layerSource(layer) }"
       :alt="''"
       @load="onLoad(layer)"
       @error="onError(layer)"
@@ -14,13 +14,13 @@
 </template>
 
 <script setup>
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, ref, watch } from 'vue';
 
 const props = defineProps({ images: { type: Array, default: () => [] }, duration: { type: Number, default: 3500 }, stagger: { type: Number, default: 0 } });
 const activeIndex = ref(0), activeLayer = ref(0), failed = ref(new Set());
-const loaded = [ref(''), ref('')];
+const loaded = reactive(['', '']);
 let timer = null, transitionTimer = null, mounted = false, firstCycle = true;
-const reduceMotion = () => typeof uni !== 'undefined' && typeof uni.getSystemInfoSync === 'function' && uni.getSystemInfoSync().app && uni.getSystemInfoSync().app.reduceMotion;
+const reduceMotion = Boolean(uni.getSystemInfoSync?.()?.app?.reduceMotion);
 
 function imageList() { return [...new Set((props.images || []).filter(Boolean))].slice(0, 8); }
 function nextValid(index) {
@@ -42,36 +42,39 @@ function layerSource(layer) {
 function clearTimers() { clearTimeout(timer); clearTimeout(transitionTimer); timer = null; transitionTimer = null; }
 function schedule() {
   clearTimeout(timer);
-  if (!mounted || reduceMotion()) return;
+  if (!mounted || reduceMotion) return;
   const backLayer = 1 - activeLayer.value;
   const source = layerSource(backLayer);
-  if (!source || loaded[backLayer].value !== source || source === layerSource(activeLayer.value)) return;
+  if (!source || loaded[backLayer] !== source || source === layerSource(activeLayer.value)) return;
   timer = setTimeout(rotate, Math.max(0, props.duration + (firstCycle ? props.stagger : 0)));
 }
 function onLoad(layer) {
-  loaded[layer].value = layerSource(layer);
+  loaded[layer] = layerSource(layer);
   schedule();
 }
 function onError(layer) {
   const source = layerSource(layer);
   if (source) failed.value = new Set([...failed.value, source]);
-  loaded[layer].value = '';
+  loaded[layer] = '';
   schedule();
 }
 function rotate() {
   const images = imageList();
   const backLayer = 1 - activeLayer.value;
   const source = layerSource(backLayer);
-  if (images.length < 2 || !source || loaded[backLayer].value !== source) { schedule(); return; }
+  if (images.length < 2 || !source || loaded[backLayer] !== source) { schedule(); return; }
   activeLayer.value = backLayer;
   activeIndex.value = images.indexOf(source);
   firstCycle = false;
   transitionTimer = setTimeout(schedule, 950);
 }
-watch(() => props.images.slice(), () => {
+watch(() => props.images.join('|'), () => {
   clearTimers(); activeIndex.value = 0; activeLayer.value = 0; failed.value = new Set(); firstCycle = true;
-  loaded[0].value = ''; loaded[1].value = '';
-}, { deep: true });
+  for (const layer of [0, 1]) {
+    if (loaded[layer] !== layerSource(layer)) loaded[layer] = '';
+  }
+  schedule();
+});
 watch(activeIndex, () => { schedule(); });
 onBeforeUnmount(() => { mounted = false; clearTimers(); });
 onMounted(() => { mounted = true; schedule(); });

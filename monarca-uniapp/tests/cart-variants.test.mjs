@@ -12,7 +12,8 @@ import {
   removeCartLine,
   cartLineThumbnail,
   cartLineSubtotal,
-  cartLineInvalid
+  cartLineInvalid,
+  replaceCartLineVariant
 } from '../src/core/cart.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -109,6 +110,19 @@ test('Cart thumbnails match variant colour and subtotals round cleanly in USD', 
   assert.equal(cartLineSubtotal(product, creamL), 145.5);
 });
 
+test('Cart variant edits replace the line in place and merge duplicate variants safely', () => {
+  const product = variantProduct();
+  const current = { productId: 42, color: 'black', size: 'M', qty: 1, selected: true };
+  const other = { productId: 42, color: 'cream', size: 'L', qty: 2, selected: false };
+  const replaced = replaceCartLineVariant([current], current, { color: 'cream', size: 'L' }, product);
+  assert.deepEqual(replaced, [{ productId: 42, color: 'cream', size: 'L', qty: 1, selected: true }]);
+
+  const merged = replaceCartLineVariant([current, other], current, { color: 'cream', size: 'L' }, product);
+  assert.deepEqual(merged, [{ productId: 42, color: 'cream', size: 'L', qty: 3, selected: true }]);
+
+  assert.equal(replaceCartLineVariant([current], current, { color: 'black', size: 'L' }, product), null);
+});
+
 test('Legacy products without variantStock respect stock and unavailableSize in cart', () => {
   const legacy = normalizeProduct({
     id: 43,
@@ -136,6 +150,14 @@ test('Cart can reduce a quantity that exceeds newly reduced stock', () => {
   }
   assert.equal(cartLineInvalid(product, line), false);
   assert.equal(updateCartLineQty([line], line, 1, product).changed, false);
+});
+
+test('Product page routes combined purchase through the cart when other lines already exist', () => {
+  const productPage = fs.readFileSync(path.join(root, 'src', 'pages', 'product', 'index.vue'), 'utf8');
+  assert.match(productPage, /if \(buy\) \{\s*if \(state\.cart\.length\)/);
+  assert.match(productPage, /validateVariant\(product\.value, \{ \.\.\.line, qty: line\.qty \+ \(existing\?\.qty \|\| 0\) \}\)/);
+  assert.match(productPage, /addCart\(line\);\s*go\('cart'\);\s*return;/);
+  assert.match(productPage, /monarca-buy-now/);
 });
 
 test('ProductCard, Home feed, and Website cart uphold Round 3 contracts', () => {

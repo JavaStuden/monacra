@@ -15,11 +15,21 @@
 </template>
 <script setup>
 import { ref } from 'vue'; import { onLoad, onShow } from '@dcloudio/uni-app'; import AppShell from '../../components/AppShell.vue'; import OrderTotals from '../../components/OrderTotals.vue';
-import { state, go, syncOrder, persist } from '../../store.js'; import { t, money, productName, errorText, colorName } from '../../i18n.js'; import { api } from '../../api.js'; import { validateCheckoutSession, validOrderId } from '../../core/commerce.js';
+import { state, go, syncOrder, persist, loadProductsById } from '../../store.js'; import { t, money, productName, errorText, colorName } from '../../i18n.js'; import { api } from '../../api.js'; import { validateCheckoutSession, validOrderId } from '../../core/commerce.js';
 const id = ref(''), order = ref(null), busy = ref(false), error = ref(''), steps = ['placed', 'preparing', 'shipped', 'delivered'];
 const product = line => state.products.find(p => p.id === line.productId) || {};
 onLoad(options => { id.value = validOrderId(options.id) ? options.id : ''; }); onShow(load);
-async function load() { if (!id.value || busy.value) return; busy.value = true; error.value = ''; try { order.value = await syncOrder(id.value); } catch (e) { error.value = errorText(e); } finally { busy.value = false; } }
+async function load() {
+  if (!id.value || busy.value) return;
+  busy.value = true;
+  error.value = '';
+  try {
+    order.value = await syncOrder(id.value);
+    const ids = (order.value.items || []).map(line => line.productId).filter(Boolean);
+    loadProductsById(ids).catch(() => {});
+  } catch (e) { error.value = errorText(e); }
+  finally { busy.value = false; }
+}
 function copy() { uni.setClipboardData({ data: id.value }); }
 async function resume() {
   if (busy.value) return; busy.value = true; error.value = '';

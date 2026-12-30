@@ -24,7 +24,7 @@
         </checkbox-group>
         <image
           class="line-image"
-          :src="lineThumb(line)"
+          :src="thumbnailUrl(lineThumb(line))"
           mode="aspectFill"
           lazy-load
           @error="onImageError(line)"
@@ -32,17 +32,38 @@
         />
         <view class="line-body">
           <text class="line-name" @click="go('product', { id: line.productId })">{{ product(line) ? productName(product(line)) : '#' + line.productId }}</text>
-          <view class="line-variant-row">
+          <button
+            class="line-variant-row cart-variant-trigger"
+            :disabled="!product(line)"
+            :aria-label="`${t('editCartVariant')} · ${colorName(line.color, product(line))} · ${sizeName(line.size, state.language === 'en')}`"
+            @click="openVariant(line)"
+          >
             <view class="line-color-dot" :style="{ backgroundColor: colorSwatch(line.color, product(line)) }" />
             <text class="line-variant-text">{{ colorName(line.color, product(line)) }}</text>
             <text class="line-variant-sep">·</text>
             <text class="line-variant-text" :class="{ ltr: line.size && line.size !== 'مقاس موحّد' }">{{ sizeName(line.size, state.language === 'en') }}</text>
-          </view>
+            <view v-if="product(line)" class="cart-variant-chevron"><LineIcon name="chevron" :size="12" /></view>
+          </button>
           <view v-if="product(line)" class="line-price-row">
-            <text class="line-price ltr">{{ money(lineSubtotal(line)) }}</text>
-            <text v-if="line.qty > 1 && product(line)" class="line-unit-price ltr">{{ money(product(line).price) }} × {{ line.qty }}</text>
+            <view class="line-price-copy">
+              <text class="line-price ltr">{{ money(lineSubtotal(line)) }}</text>
+              <text v-if="line.qty > 1 && product(line)" class="line-unit-price ltr">{{ money(product(line).price) }} × {{ line.qty }}</text>
+            </view>
+            <view class="stepper line-quantity-stepper ltr">
+              <button
+                :disabled="line.qty <= 1"
+                :aria-label="text('تقليل الكمية', 'Decrease quantity')"
+                @click="change(line, -1)"
+              >−</button>
+              <text>{{ line.qty }}</text>
+              <button
+                :disabled="!canIncrease(line)"
+                :aria-label="text('زيادة الكمية', 'Increase quantity')"
+                @click="change(line, 1)"
+              >+</button>
+            </view>
           </view>
-          <text v-else class="muted">{{ state.loading ? t('loading') : state.catalogError
+          <text v-else class="muted">{{ productsLoading ? t('loading') : productsFailed
             ? text('تعذّر تحميل تفاصيل المنتج', 'Could not load product details')
             : text('هذا المنتج لم يعد متاحاً', 'This item is no longer available') }}</text>
           <view v-if="product(line)" class="line-meta-row">
@@ -54,26 +75,11 @@
             <text v-else-if="lineLimit(line) <= 3" class="line-stock-note low">{{ t('onlyLeft') }} <text class="ltr">{{ lineLimit(line) }}</text></text>
             <text v-else class="line-stock-note">{{ t('stock') }}: <text class="ltr">{{ lineLimit(line) }}</text></text>
           </view>
-        </view>
-
-        <view class="line-controls">
-          <view class="stepper ltr">
-            <button
-              :disabled="line.qty <= 1"
-              :aria-label="text('تقليل الكمية', 'Decrease quantity')"
-              @click="change(line, -1)"
-            >−</button>
-            <text>{{ line.qty }}</text>
-            <button
-              :disabled="!canIncrease(line)"
-              :aria-label="text('زيادة الكمية', 'Increase quantity')"
-              @click="change(line, 1)"
-            >+</button>
-          </view>
-          <view class="line-secondary-actions">
-            <button class="text-button small" @click="go('product', { id: line.productId })">{{ t('edit') }}<LineIcon name="edit" :size="13" /></button>
-            <button class="text-button small" @click="saveForLater(line)">{{ t('saveForLater') }}</button>
-            <button class="line-remove" :aria-label="t('remove')" @click="remove(line)"><LineIcon name="trash" :size="18" /></button>
+          <view class="line-controls">
+            <view class="line-secondary-actions">
+              <button class="text-button small" @click="saveForLater(line)">{{ t('saveForLater') }}</button>
+              <button class="line-remove" :aria-label="t('remove')" @click="remove(line)"><LineIcon name="trash" :size="18" /></button>
+            </view>
           </view>
         </view>
       </view>
@@ -82,25 +88,70 @@
         <text class="error">{{ error }}</text>
         <button class="text-button" @click="update()">{{ t('retry') }}</button>
       </view>
-      <OrderTotals show-card-estimate :quote="quote" />
+      <OrderTotals show-card-estimate :quote="quote" :fallback-subtotal="selectedSubtotal" />
       <view class="cart-checkout-bar">
+        <view class="cart-checkout-summary" aria-live="polite">
+          <template v-if="quote?.total != null || selectedSubtotal != null">
+            <text>{{ t(quote?.total != null ? 'total' : 'subtotal') }}</text>
+            <text class="cart-summary-amount ltr">{{ money(quote?.total ?? selectedSubtotal) }}</text>
+          </template>
+          <text v-else>{{ selectedCount ? t('pricePending') : t('cartNothingSelected') }}</text>
+          <text v-if="loading && selectedCount" class="cart-summary-status">{{ t('cartCheckingDelivery') }}</text>
+        </view>
         <button
           class="primary cart-checkout-btn"
-          :disabled="quote?.total == null || loading || !!error || !selectedCount || hasSelectedStockIssue"
+          :disabled="!selectedCount || hasSelectedStockIssue"
           @click="go('checkout')"
         >
-          <text v-if="loading">{{ text('جارٍ حساب الإجمالي…', 'Calculating total…') }}</text>
-          <template v-else>
-            <text>{{ t('checkout') }}</text>
-            <template v-if="quote && quote.total != null">
-              <text class="cart-checkout-sep">·</text>
-              <text class="ltr">{{ money(quote.total) }}</text>
-            </template>
-            <LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" />
-          </template>
+          <text>{{ t('checkout') }}</text>
+          <LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" />
         </button>
       </view>
       <view class="assurances"><LineIcon name="shield" :size="18" /><text>{{ t('stripeNote') }}</text></view>
+
+      <view v-if="editLine && editProduct" class="filter-sheet-mask" @click.self="closeVariant" @touchmove.stop.prevent>
+        <view class="filter-sheet cart-variant-sheet" role="dialog" aria-modal="true" :aria-label="t('editCartVariant')" @click.stop>
+          <view class="filter-sheet-head">
+            <image class="cart-variant-preview" :src="thumbnailUrl(cartLineThumbnail(editProduct, draft))" mode="aspectFit" />
+            <view class="cart-variant-heading">
+              <text class="filter-sheet-title">{{ t('editCartVariant') }}</text>
+              <text class="line-name">{{ productName(editProduct) }}</text>
+              <text class="line-price ltr">{{ money(editProduct.price) }}</text>
+            </view>
+            <button class="filter-sheet-close" :aria-label="t('cancel')" @click="closeVariant"><LineIcon name="close" :size="18" /></button>
+          </view>
+          <scroll-view scroll-y class="filter-sheet-body" @touchmove.stop>
+            <view class="filter-sheet-content">
+              <view>
+                <text class="filter-group-title">{{ t('color') }}</text>
+                <view class="filter-chip-group">
+                  <button v-for="option in editProduct.colors" :key="option" class="filter-chip cart-variant-option"
+                    :class="{ active: draft.color === option }" :aria-pressed="draft.color === option"
+                    :disabled="!colorHasAvailableStock(editProduct, option)" @click="chooseColor(option)">
+                    <view class="line-color-dot" :style="{ backgroundColor: colorSwatch(option, editProduct) }" />
+                    <text>{{ colorName(option, editProduct) }}</text>
+                  </button>
+                </view>
+              </view>
+              <view>
+                <text class="filter-group-title">{{ t('size') }}</text>
+                <view class="filter-chip-group">
+                  <button v-for="option in editProduct.sizes" :key="option" class="filter-chip cart-variant-option"
+                    :class="{ active: draft.size === option }" :aria-pressed="draft.size === option"
+                    :disabled="!sizeAvailableStock(editProduct, draft.color, option)" @click="draft.size = option">
+                    <text :class="{ ltr: option !== 'مقاس موحّد' }">{{ sizeName(option, state.language === 'en') }}</text>
+                  </button>
+                </view>
+              </view>
+              <text v-if="draft.size && !editedCart" class="catalog-filter-error">{{ t('cartVariantQuantityUnavailable') }}</text>
+            </view>
+          </scroll-view>
+          <view class="filter-sheet-footer">
+            <button class="secondary" @click="closeVariant">{{ t('cancel') }}</button>
+            <button class="primary" :disabled="!editedCart" @click="saveVariant">{{ t('confirm') }}</button>
+          </view>
+        </view>
+      </view>
     </template>
   </AppShell>
 </template>
@@ -112,9 +163,9 @@ import AppShell from '../../components/AppShell.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import OrderTotals from '../../components/OrderTotals.vue';
 import LineIcon from '../../components/LineIcon.vue';
-import { state, go, persist, refreshProducts, toast } from '../../store.js';
+import { state, go, persist, loadProductsById, toast } from '../../store.js';
 import { t, text, money, productName, errorText, colorName, colorSwatch } from '../../i18n.js';
-import { lineKey, sizeName } from '../../core/commerce.js';
+import { thumbnailUrl, lineKey, sizeName } from '../../core/commerce.js';
 import {
   cartLineStockLimit,
   canIncreaseCartLine,
@@ -123,8 +174,10 @@ import {
   removeCartLine,
   cartLineThumbnail,
   cartLineSubtotal,
-  cartLineInvalid
+  cartLineInvalid,
+  replaceCartLineVariant
 } from '../../core/cart.js';
+import { colorHasAvailableStock, sizeAvailableStock, pickValidSize } from '../../core/product-detail.js';
 import { api } from '../../api.js';
 
 const quote = ref(null);
@@ -132,6 +185,9 @@ const error = ref('');
 const loading = ref(false);
 const failedThumbs = ref({});
 let sequence = 0;
+const productsLoading = ref(false);
+const productsFailed = ref(false);
+let productSequence = 0;
 let refreshingProducts;
 
 const product = line => state.products.find(p => p.id === line.productId);
@@ -147,9 +203,44 @@ const lineLimit = line => cartLineStockLimit(product(line), line);
 const canIncrease = line => canIncreaseCartLine(product(line), line);
 const lineSubtotal = line => cartLineSubtotal(product(line), line);
 const lineThumb = line => (failedThumbs.value[lineKey(line)] ? '/static/product-placeholder.png' : cartLineThumbnail(product(line), line));
+const selectedSubtotal = computed(() => selectedLines.value.reduce((sum, line) => sum + lineSubtotal(line), 0));
+const editLine = ref(null);
+const draft = ref({ color: '', size: '' });
+const editProduct = computed(() => editLine.value ? product(editLine.value) : null);
+const editedCart = computed(() => editProduct.value && draft.value.color && draft.value.size
+  ? replaceCartLineVariant(state.cart, editLine.value, draft.value, editProduct.value)
+  : null);
 
 function onImageError(line) {
   failedThumbs.value = { ...failedThumbs.value, [lineKey(line)]: true };
+}
+
+function openVariant(line) {
+  const currentProduct = product(line);
+  if (!currentProduct) return;
+  editLine.value = line;
+  draft.value = { color: line.color, size: line.size };
+}
+
+function closeVariant() {
+  editLine.value = null;
+}
+
+function chooseColor(color) {
+  draft.value = { ...draft.value, color, size: pickValidSize(editProduct.value, color, draft.value.size) };
+}
+
+function saveVariant() {
+  const nextCart = editedCart.value;
+  if (!nextCart) return;
+  state.cart = nextCart;
+  try {
+    persist();
+    closeVariant();
+    update();
+  } catch (e) {
+    toast(errorText(e));
+  }
 }
 
 function selectLine(line, selected) {
@@ -183,7 +274,6 @@ async function update() {
   error.value = '';
   loading.value = true;
   try {
-    // Edits during a catalogue refresh supersede earlier quotes and share the same refresh.
     if (refreshingProducts) await refreshingProducts;
     if (token !== sequence) return;
     const selected = state.cart.filter(l => l.selected !== false);
@@ -222,8 +312,17 @@ function remove(line) {
 
 onShow(() => {
   failedThumbs.value = {};
-  // On a failed product refresh, the server quote still validates the selected lines.
-  refreshingProducts = refreshProducts().catch(() => {}).finally(() => { refreshingProducts = null; });
+  const token = ++productSequence;
+  productsLoading.value = true;
+  productsFailed.value = false;
+  refreshingProducts = loadProductsById(state.cart.map(line => line.productId))
+    .catch(() => { if (token === productSequence) productsFailed.value = true; })
+    .finally(() => {
+      if (token === productSequence) {
+        productsLoading.value = false;
+        refreshingProducts = null;
+      }
+    });
   update();
 });
 </script>

@@ -59,12 +59,12 @@
             :style="slideTransformStyle(index)"
           >
             <image
+              v-if="Math.abs(index - activeIndex) <= 1"
               class="pg-image"
               :class="{ 'is-loaded': !!loaded[url] }"
               :key="`${url}-${retryKeys[url] || 0}`"
               :src="url"
               mode="aspectFit"
-              :lazy-load="Math.abs(index - activeIndex) > 1"
               :fade-show="true"
               :draggable="false"
               :alt="`${name} · ${index + 1} / ${photos.length}`"
@@ -106,7 +106,7 @@
             :aria-label="`${text('الصورة', 'Photo')} ${index + 1}`"
             @click="selectSlide(index)"
           >
-            <image class="pg-thumb-image" :src="url" mode="aspectFill" :lazy-load="index > 5" />
+            <image class="pg-thumb-image" :src="thumbnailUrl(url)" mode="aspectFill" :lazy-load="index > 5" />
           </button>
         </view>
       </scroll-view>
@@ -118,6 +118,7 @@
 import { computed, nextTick, onMounted, onUnmounted, ref, watch } from 'vue';
 import LineIcon from './LineIcon.vue';
 import { state } from '../store.js';
+import { thumbnailUrl } from '../core/commerce.js';
 import { text, colorName, colorSwatch } from '../i18n.js';
 import {
   MIN_SCALE,

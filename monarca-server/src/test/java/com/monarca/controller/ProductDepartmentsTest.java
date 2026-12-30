@@ -60,6 +60,44 @@ class ProductDepartmentsTest {
         assertEquals(Set.of(), ids(key, "men", "clothes", "iraq"));
         mvc.perform(get("/api/v1/products/" + women)).andExpect(jsonPath("$.data.id").value(women));
     }
+    @Test void feedIndexAndBatchesRespectDepartmentsDeletionsAndPublicFields() throws Exception {
+        long legacy = save(fields("feed legacy", "women", "bags", "iraq")).path("id").asLong();
+        var old = products.findById(legacy).orElseThrow();
+        old.setGender(null);
+        products.saveAndFlush(old);
+        long men = save(fields("feed men", "men", "shoes", "china")).path("id").asLong();
+        long shared = save(fields("feed shared", "unisex", "bags", "iraq")).path("id").asLong();
+        long removed = save(fields("feed removed", "unisex", "bags", "iraq")).path("id").asLong();
+        products.markDeleted(removed, java.time.LocalDateTime.now());
+        for (String gender : Set.of("women", "men")) {
+            var response = mvc.perform(get("/api/v1/catalog/index").param("gender", gender))
+                    .andExpect(jsonPath("$.code").value(200)).andReturn();
+            Set<Long> visible = new HashSet<>();
+            for (JsonNode item : json.readTree(response.getResponse().getContentAsString()).path("data")) {
+                visible.add(item.path("id").asLong());
+                assertFalse(item.has("imageUrls"));
+                assertFalse(item.has("supplierUrl"));
+                assertTrue(item.has("salesCount"));
+                assertTrue(item.has("category"));
+                assertTrue(item.has("subCategory"));
+            }
+            assertTrue(visible.contains(shared));
+            assertFalse(visible.contains(removed));
+            assertEquals(gender.equals("women"), visible.contains(legacy));
+            assertEquals(gender.equals("men"), visible.contains(men));
+        }
+        mvc.perform(get("/api/v1/catalog/items").param("ids", men + "," + removed + "," + men))
+                .andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].id").value(men))
+                .andExpect(jsonPath("$.data[0].supplierUrl").doesNotExist());
+        mvc.perform(get("/api/v1/catalog/items").param("ids", String.valueOf(shared)).param("brief", "true"))
+                .andExpect(jsonPath("$.data[0].stock").value(5))
+                .andExpect(jsonPath("$.data[0].imageUrls").doesNotExist())
+                .andExpect(jsonPath("$.data[0].supplierUrl").doesNotExist());
+        mvc.perform(get("/api/v1/catalog/items").param("ids", "1,".repeat(200) + "1"))
+                .andExpect(jsonPath("$.code").value(400));
+        mvc.perform(get("/api/v1/catalog/index").param("gender", "other"))
+                .andExpect(jsonPath("$.code").value(400));
+    }
     @Test void defaultProductResultsPutRecentlyAddedOrUpdatedProductsFirst() throws Exception {
         String key = "dept-order";
         long older = save(fields(key + " older", "women", "clothes", "iraq")).path("id").asLong();

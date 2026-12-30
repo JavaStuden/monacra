@@ -1,4 +1,4 @@
-import { csv, productSource, compareProductRecency, availableVariantStock, matchesDepartment } from './commerce.js';
+import { csv, productSource, compareProductRecency, availableVariantStock, matchesDepartment, rankProducts } from './commerce.js';
 import { defaultColorOptions } from './product-options.js';
 
 export const SUBCATEGORY_ORDER = {
@@ -141,11 +141,7 @@ function productColorSearchTokens(product) {
   return tokens;
 }
 
-export function matchesSearch(product, query, categories = []) {
-  const normalizedQuery = normalizeSearchText(query);
-  if (!normalizedQuery) return true;
-  if (!product) return false;
-
+function searchText(product, categories) {
   const subId = normalizeSubcategoryId(product.subCategory);
   const subLabels = SUBCATEGORY_LABELS[subId] || [];
   const catMeta = Array.isArray(categories) ? categories.find(item => item.id === product.category) : null;
@@ -156,7 +152,7 @@ export function matchesSearch(product, query, categories = []) {
     ...(CATEGORY_LABELS[product.category] || [])
   ];
 
-  const haystack = normalizeSearchText(
+  return normalizeSearchText(
     [
       product.name,
       product.enName,
@@ -172,8 +168,30 @@ export function matchesSearch(product, query, categories = []) {
       .filter(Boolean)
       .join(' ')
   );
+}
 
-  return normalizedQuery.split(' ').every(token => haystack.includes(token));
+function searchMatcher(query, categories) {
+  const tokens = normalizeSearchText(query).split(' ').filter(Boolean);
+  if (!tokens.length) return () => true;
+  return product => {
+    if (!product) return false;
+    const text = searchText(product, categories);
+    return tokens.every(token => text.includes(token));
+  };
+}
+
+export function matchesSearch(product, query, categories = []) {
+  return searchMatcher(query, categories)(product);
+}
+
+export function searchSuggestions(products, query, categories) {
+  const matches = searchMatcher(query, categories);
+  const suggestions = [];
+  for (const product of products) {
+    if (matches(product)) suggestions.push(product);
+    if (suggestions.length === 5) break;
+  }
+  return suggestions;
 }
 
 export function availableSubcategories(products, category, { department = '', source = '', offers = false } = {}) {
@@ -250,6 +268,7 @@ export function filterCatalogProducts(products, options = {}) {
     maxPrice = '',
     inStockOnly = false,
     sort = 'newest',
+    feedSeed = null,
     categories = []
   } = options;
 
@@ -259,6 +278,7 @@ export function filterCatalogProducts(products, options = {}) {
   if (min !== null && max !== null && min > max) return [];
 
   const normalizedSub = normalizeSubcategoryId(sub);
+  const matches = searchMatcher(query, categories);
 
   const matched = products.filter(product => {
     if (!product) return false;
@@ -267,12 +287,9 @@ export function filterCatalogProducts(products, options = {}) {
     if (normalizedSub && normalizeSubcategoryId(product.subCategory) !== normalizedSub) return false;
     if ((source === 'iraq' || source === 'china') && productSource(product) !== source) return false;
     if (offers && !(Number(product.oldPrice) > Number(product.price))) return false;
-    if (!matchesSearch(product, query, categories)) return false;
-
-    const sizes = csv(product.sizes);
-    const colors = csv(product.colors);
-    if (size && (!sizes.includes(size) || size === product.unavailableSize)) return false;
-    if (color && !colors.includes(color)) return false;
+    if (!matches(product)) return false;
+    if (size && (!csv(product.sizes).includes(size) || size === product.unavailableSize)) return false;
+    if (color && !csv(product.colors).includes(color)) return false;
 
     const price = Number(product.price);
     if (min !== null && !(price >= min)) return false;
@@ -289,7 +306,7 @@ export function filterCatalogProducts(products, options = {}) {
   if (sort === 'price_desc' || sort === 2) {
     return matched.sort((a, b) => Number(b.price) - Number(a.price) || compareProductRecency(a, b));
   }
-  return matched.sort(compareProductRecency);
+  return feedSeed == null ? matched.sort(compareProductRecency) : rankProducts(matched, feedSeed);
 }
 
 export function countSheetFilters(options = {}) {

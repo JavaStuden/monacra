@@ -9,11 +9,16 @@
 </template>
 <script setup>
 import { computed, ref } from 'vue'; import { onLoad, onShow } from '@dcloudio/uni-app'; import AppShell from '../../components/AppShell.vue'; import EmptyState from '../../components/EmptyState.vue'; import LineIcon from '../../components/LineIcon.vue';
-import { state, go, syncOrder } from '../../store.js'; import { t, money, errorText } from '../../i18n.js'; import { validOrderId } from '../../core/commerce.js';
+import { state, go, syncOrder, loadProductsById } from '../../store.js'; import { t, money, errorText } from '../../i18n.js'; import { validOrderId } from '../../core/commerce.js';
 const lookup = ref(''), filter = ref('all'), error = ref(''), busy = ref(false), filters = ['all', 'payment_pending', 'preparing', 'shipped', 'delivered'];
 const orders = computed(() => state.orders.filter(o => filter.value === 'all' || (filter.value === 'preparing' ? ['placed', 'preparing'].includes(o.status) : o.status === filter.value)));
 const orderImage = order => state.products.find(p => p.id === order.items?.[0]?.productId)?.images[0] || '/static/product-placeholder.png';
 onLoad(options => { if (filters.includes(options.status)) filter.value = options.status; });
 async function recover() { if (busy.value) return; const id = lookup.value.trim().toUpperCase(); if (!validOrderId(id)) { error.value = t('orderNumber'); return; } busy.value = true; error.value = ''; try { await syncOrder(id); go('order', { id }); } catch (e) { error.value = errorText(e); } finally { busy.value = false; } }
-onShow(async () => { const results = await Promise.allSettled(state.orders.slice(0, 12).map(o => syncOrder(o.id))); if (results.some(x => x.status === 'rejected')) error.value = t('network'); });
+onShow(async () => {
+  const results = await Promise.allSettled(state.orders.slice(0, 12).map(o => syncOrder(o.id)));
+  if (results.some(x => x.status === 'rejected')) error.value = t('network');
+  const covers = state.orders.map(order => order.items?.[0]?.productId).filter(Boolean);
+  loadProductsById(covers).catch(() => {});
+});
 </script>

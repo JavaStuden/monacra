@@ -3,20 +3,30 @@
     {
       "path": "pages/home/index",
       "style": {
-        "onReachBottomDistance": 360
+        "onReachBottomDistance": 360,
+        "enablePullDownRefresh": true
       }
     },
     {
-      "path": "pages/categories/index"
+      "path": "pages/categories/index",
+      "style": {
+        "enablePullDownRefresh": true
+      }
     },
     {
       "path": "pages/search/index"
     },
     {
+      "path": "pages/photo-search/index"
+    },
+    {
       "path": "pages/menu/index"
     },
     {
-      "path": "pages/catalog/index"
+      "path": "pages/catalog/index",
+      "style": {
+        "enablePullDownRefresh": true
+      }
     },
     {
       "path": "pages/product/index"

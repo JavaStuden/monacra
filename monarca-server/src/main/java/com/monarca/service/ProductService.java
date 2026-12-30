@@ -1,21 +1,28 @@
 package com.monarca.service;
 
 import com.monarca.entity.Product;
+import com.monarca.entity.ProductColorOption;
+import com.monarca.dto.PublicProductResponse;
+import com.monarca.repository.OrderItemRepository;
 import com.monarca.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @Service
 public class ProductService {
 
     private final ProductRepository productRepository;
+    private final OrderItemRepository orderItemRepository;
 
-    public ProductService(ProductRepository productRepository) {
+    public ProductService(ProductRepository productRepository, OrderItemRepository orderItemRepository) {
         this.productRepository = productRepository;
+        this.orderItemRepository = orderItemRepository;
     }
 
     public List<Product> getAll() {
@@ -24,6 +31,57 @@ public class ProductService {
 
     public Product getById(Long id) {
         return productRepository.findByIdAndDeletedAtIsNull(id).orElse(null);
+    }
+
+    public record FeedEntry(Long id, String gender, String category, String subCategory, String fulfillmentSource,
+                            LocalDateTime createdAt, LocalDateTime updatedAt, Long viewCount, long salesCount) {}
+
+    public List<FeedEntry> feedIndex(String gender) {
+        Map<Long, Long> sales = paidSalesCounts();
+        return productRepository.findFeedRows(gender).stream().map(row -> {
+            boolean international = "china".equals(row.getFulfillmentSource()) || "preorder".equals(row.getFulfillment());
+            return new FeedEntry(row.getId(), row.getGender(), row.getCategory(), row.getSubCategory(), international ? "china" : "iraq",
+                    row.getCreatedAt(), row.getUpdatedAt(), row.getViewCount(), sales.getOrDefault(row.getId(), 0L));
+        }).toList();
+    }
+
+    public List<PublicProductResponse> productsByIds(List<Long> ids) {
+        Map<Long, Long> sales = paidSalesCounts();
+        return productRepository.findByIdInAndDeletedAtIsNull(ids).stream()
+                .map(product -> PublicProductResponse.from(product, sales.getOrDefault(product.getId(), 0L)))
+                .toList();
+    }
+
+    // The filter and search screens need one cover photo and the sellable combinations.
+    public record Listing(Long id, String name, String enName, String gender, String category, String subCategory,
+                          BigDecimal price, BigDecimal oldPrice, String imageUrl, Integer imgIndex, String keywords,
+                          String material, String fabric, String colors, List<ProductColorOption> colorOptions,
+                          String sizes, String unavailableSize, Integer stock, Map<String, Integer> variantStock,
+                          String fulfillment, String fulfillmentSource) {}
+
+    public List<Listing> listingsByIds(List<Long> ids) {
+        return productRepository.findByIdInAndDeletedAtIsNull(ids).stream().map(p -> {
+            List<String> photos = p.getImageUrls();
+            return new Listing(p.getId(), p.getName(), p.getEnName(), p.getGender(), p.getCategory(),
+                    p.getSubCategory(), p.getPrice(), p.getOldPrice(), photos.isEmpty() ? null : photos.getFirst(),
+                    p.getImgIndex(), p.getKeywords(), p.getMaterial(), p.getFabric(), p.getColors(), p.getColorOptions(),
+                    p.getSizes(), p.getUnavailableSize(), p.getStock(), p.getVariantStock(), p.getFulfillment(),
+                    p.getFulfillmentSource());
+        }).toList();
+    }
+
+    public boolean recordView(Long id) {
+        return productRepository.incrementViewCount(id) == 1;
+    }
+
+    public Map<Long, Long> paidSalesCounts() {
+        Map<Long, Long> counts = new HashMap<>();
+        for (Object[] row : orderItemRepository.findPaidSalesCounts()) {
+            if (row[0] instanceof Number productId && row[1] instanceof Number quantity) {
+                counts.put(productId.longValue(), quantity.longValue());
+            }
+        }
+        return counts;
     }
 
     public List<Product> filter(String category, String source, BigDecimal minPrice, BigDecimal maxPrice, String query, String sort) {

@@ -1,8 +1,12 @@
 <template>
-  <AppShell :key="state.language" :title="t('catalog')" active="categories" departments>
+  <AppShell :key="state.language" :title="query.trim() ? t('matchingPieces') : t('catalog')" action="" active="categories" departments>
+    <template #beforeDepartments>
+      <ProductSearchBar v-model="query" @submit="commitSearchHistory" />
+    </template>
     <view class="catalog-intro">
       <text class="section-title">{{ source === 'iraq' ? t('readySource') : source === 'china' ? t('intlSource') : offers ? t('offers') : category === 'all' ? t('catalog') : t(category) }}</text>
-      <text class="muted">{{ products.length }} {{ t('pieces') }} · {{ t('selectedProducts') }}</text>
+      <text v-if="loading" class="muted">{{ t('loading') }}</text>
+      <text v-else-if="!catalogError" class="muted">{{ products.length }} {{ t('pieces') }} · {{ t('selectedProducts') }}</text>
     </view>
 
     <view class="home-source-bar catalog-source-bar">
@@ -11,18 +15,6 @@
         <button :class="{ active: source === 'iraq' }" @click="source = 'iraq'"><LineIcon name="box" :size="15" /><text class="home-source-label">{{ t('readySource') }}</text></button>
         <button :class="{ active: source === 'china' }" @click="source = 'china'"><LineIcon name="globe" :size="15" /><text class="home-source-label">{{ t('intlSource') }}</text></button>
       </view>
-    </view>
-
-    <view class="search-box">
-      <LineIcon name="search" :size="20" />
-      <input
-        v-model="query"
-        :placeholder="t('search')"
-        :aria-label="t('search')"
-        confirm-type="search"
-        @confirm="commitSearchHistory"
-      />
-      <button v-if="query" :aria-label="t('clearHistory')" @click="query = ''"><LineIcon name="close" :size="16" /></button>
     </view>
 
     <view class="chips">
@@ -53,7 +45,7 @@
           @click="sub = item.id"
         >
           <text>{{ subcategoryName(item.id) }}</text>
-          <text class="chip-count ltr">{{ item.count }}</text>
+          <text v-if="complete" class="chip-count ltr">{{ item.count }}</text>
         </button>
       </view>
     </scroll-view>
@@ -93,16 +85,22 @@
       <button class="active-filter-clear" @click="clearAllFilters">{{ t('resetAll') }}</button>
     </view>
 
-    <text v-if="state.loading && !state.products.length" class="muted">{{ t('loading') }}</text>
-    <view v-else-if="state.catalogError" class="error">{{ t('network') }}<button @click="refresh">{{ t('retry') }}</button></view>
-    <view v-else-if="!products.length" class="home-filter-empty">
+    <view v-if="catalogError" :class="visibleProducts.length ? 'muted' : 'error'">
+      <text v-if="!visibleProducts.length">{{ t('network') }}</text>
+      <button class="text-button" @click="refresh(true)">{{ t('retry') }}</button>
+    </view>
+    <view v-if="!visibleProducts.length && (loading || !complete) && !catalogError" class="product-grid" aria-hidden="true">
+      <view v-for="n in 4" :key="n" class="catalog-placeholder" />
+    </view>
+    <view v-else-if="!products.length && !loading && !catalogError" class="home-filter-empty">
       <EmptyState
         :title="hasAnyFilter ? t('noFilterResults') : t('empty')"
         :note="hasAnyFilter ? t('noFilterResultsNote') : ''"
       />
       <button v-if="hasAnyFilter" class="secondary home-reset-source" @click="clearAllFilters">{{ t('clearFilters') }}</button>
     </view>
-    <view v-else class="product-grid"><ProductCard v-for="p in products" :key="p.id" :product="p" /></view>
+    <view v-else class="product-grid"><ProductCard v-for="p in visibleProducts" :key="p.id" :product="p" /></view>
+    <button v-if="visibleLimit < products.length" :disabled="fetching" class="secondary" @click="loadMore">{{ t('loadMore') }}</button>
 
     <view v-if="filterOpen" class="filter-sheet-mask" @click="filterOpen = false" @touchmove.stop.prevent>
       <view class="filter-sheet" @click.stop>
@@ -212,15 +210,18 @@
 </template>
 
 <script setup>
-import { computed, ref, watch } from 'vue';
-import { onLoad, onShow, onBackPress, onHide } from '@dcloudio/uni-app';
+import { computed, ref, shallowRef, watch } from 'vue';
+import { onLoad, onBackPress, onHide, onShow, onPullDownRefresh, onReachBottom } from '@dcloudio/uni-app';
+import { useCatalogRefresh } from '../../use-catalog-refresh.js';
 import AppShell from '../../components/AppShell.vue';
+import ProductSearchBar from '../../components/ProductSearchBar.vue';
 import ProductCard from '../../components/ProductCard.vue';
 import EmptyState from '../../components/EmptyState.vue';
 import LineIcon from '../../components/LineIcon.vue';
-import { state, refreshProducts, browseProducts, setDepartment, addSearchHistory } from '../../store.js';
+import { state, refreshProducts, stopListing, browseProducts, listingKey, setDepartment, addSearchHistory, rotateFeedSeed } from '../../store.js';
 import { t, colorName, colorSwatch, money } from '../../i18n.js';
-import { sizeName } from '../../core/commerce.js';
+import { getFeedIndex, getProductRows } from '../../core/catalog-data.js';
+import { HOME_BATCH_SIZE, sizeName, normalizeProduct, matchesDepartment } from '../../core/commerce.js';
 import {
   normalizeSubcategoryId,
   formatSubcategoryFallback,
@@ -245,16 +246,35 @@ const minPrice = ref('');
 const maxPrice = ref('');
 const inStockOnly = ref(false);
 const filterOpen = ref(false);
+const feedSeed = computed(() => state.feedSeed);
 
 const categories = computed(() => ['all', ...state.categories.map(item => item.id)]);
 
 watch(() => state.department, () => {
+  cards.value = [];
+  index.value = null;
   sub.value = '';
   selectedSize.value = '';
   selectedColor.value = '';
 });
 
-const departmentProducts = computed(() => browseProducts());
+// Category browsing only needs a page of cards. Rich filters need the entire selected scope.
+const index = shallowRef(null);
+const cards = shallowRef([]);
+const normalizedCards = new WeakMap();
+function cardForRow(row) {
+  if (!normalizedCards.has(row)) normalizedCards.set(row, normalizeProduct(row));
+  return normalizedCards.get(row);
+}
+const fetching = ref(false);
+const problem = ref('');
+const detailed = computed(() => Boolean(query.value.trim() || offers.value || sort.value || inStockOnly.value ||
+  filterOpen.value || selectedSize.value || selectedColor.value || minPrice.value || maxPrice.value));
+const indexed = computed(() => !detailed.value && index.value?.department === state.department && index.value.supported);
+const departmentProducts = computed(() => indexed.value ? index.value.feed.rows : browseProducts(category.value));
+const complete = computed(() => indexed.value || Boolean(state.listings[listingKey(category.value)]));
+const loading = computed(() => fetching.value || (!indexed.value && state.loading));
+const catalogError = computed(() => problem.value || (!indexed.value && state.catalogError));
 
 const subcategoryOptions = computed(() =>
   availableSubcategories(departmentProducts.value, category.value, {
@@ -263,8 +283,8 @@ const subcategoryOptions = computed(() =>
   })
 );
 
-watch([subcategoryOptions, () => state.loading, () => state.products.length], ([options, loading, total]) => {
-  if (!loading && total > 0 && sub.value && !options.some(item => item.id === sub.value)) {
+watch([subcategoryOptions, loading], ([options, busy]) => {
+  if (!busy && !catalogError.value && complete.value && sub.value && !options.some(item => item.id === sub.value)) {
     sub.value = '';
   }
 });
@@ -311,6 +331,7 @@ const products = computed(() =>
     maxPrice: maxPrice.value,
     inStockOnly: inStockOnly.value,
     sort: sort.value,
+    feedSeed: feedSeed.value,
     categories: state.categories
   })
 );
@@ -406,7 +427,10 @@ onBackPress(() => {
   }
 });
 
+let active = false;
+onShow(() => { active = true; });
 onHide(() => {
+  active = false;
   filterOpen.value = false;
 });
 
@@ -420,9 +444,52 @@ onLoad(options => {
   if (options.stock === '1') inStockOnly.value = true;
 });
 
-function refresh() {
-  refreshProducts().catch(() => {});
+const visibleLimit = ref(HOME_BATCH_SIZE);
+const visibleProducts = computed(() => indexed.value ? cards.value : products.value.slice(0, visibleLimit.value));
+watch([query, category, source, sub, selectedSize, selectedColor, minPrice, maxPrice, inStockOnly, sort, feedSeed, () => state.department],
+  () => { visibleLimit.value = HOME_BATCH_SIZE; });
+function loadMore() {
+  if (fetching.value || visibleLimit.value >= products.value.length) return;
+  visibleLimit.value += HOME_BATCH_SIZE;
+  if (indexed.value) refresh();
 }
-
-onShow(refresh);
+onReachBottom(loadMore);
+let generation = 0;
+async function refresh(force = false) {
+  const token = ++generation;
+  const department = state.department;
+  fetching.value = true;
+  problem.value = '';
+  try {
+    if (!detailed.value) {
+      stopListing();
+      const feed = await getFeedIndex(department, force);
+      if (token !== generation || department !== state.department) return;
+      const supported = !feed.rows.length || 'category' in feed.rows[0];
+      if (index.value?.feed !== feed) index.value = { feed, department, supported };
+      if (supported) {
+        const ids = products.value.slice(0, visibleLimit.value).map(row => row.id);
+        const rows = await getProductRows(ids, feed, true);
+        if (token !== generation || department !== state.department) return;
+        cards.value = rows.filter(row => matchesDepartment(row, department) &&
+          (category.value === 'all' || row.category === category.value)).map(cardForRow);
+        return;
+      }
+    }
+    await refreshProducts(force, category.value);
+  } catch (error) {
+    if (token === generation) problem.value = error.message;
+  } finally {
+    if (token === generation) fetching.value = false;
+  }
+}
+watch([category, sub, source, detailed], () => {
+  cards.value = [];
+  if (active) refresh();
+});
+useCatalogRefresh(refresh, () => catalogError.value);
+onPullDownRefresh(() => {
+  rotateFeedSeed();
+  refresh(true).finally(() => uni.stopPullDownRefresh());
+});
 </script>

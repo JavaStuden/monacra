@@ -38,9 +38,12 @@ public record PublicProductResponse(
         Integer shippingWeightGrams,
         String badge,
         String keywords,
-        LocalDateTime updatedAt
+        LocalDateTime updatedAt,
+        LocalDateTime createdAt,
+        long viewCount,
+        long salesCount
 ) {
-    public static PublicProductResponse from(Product product) {
+    public static PublicProductResponse from(Product product, long salesCount) {
         return new PublicProductResponse(
                 product.getId(),
                 product.getName(),
@@ -71,6 +74,9 @@ public record PublicProductResponse(
                 product.getShippingWeightGrams(),
                 product.getBadge(),
                 product.getKeywords(),
-                product.getUpdatedAt());
+                product.getUpdatedAt(),
+                product.getCreatedAt(),
+                product.getViewCount(),
+                salesCount);
     }
 }

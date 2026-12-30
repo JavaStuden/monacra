@@ -9,7 +9,7 @@
       <button v-else class="secondary" @click="go('address')"><LineIcon name="plus" :size="18" />{{ t('addAddress') }}</button></view>
       <view class="checkout-section"><text class="section-title">{{ t('deliveryMethod') }}</text><view v-for="group in quote?.deliveryGroups || []" :key="group.source" class="delivery-option"><LineIcon :name="group.source === 'china' ? 'globe' : 'truck'" :size="24" /><view><text class="line-name">{{ t(group.source === 'china' ? 'international' : 'local') }}</text><text class="muted">{{ group.count }} {{ t('pieces') }} · {{ t('cardOnly') }}</text></view><LineIcon name="check" :size="20" /></view></view>
       <view class="checkout-section"><text class="section-title">{{ t('paymentMethod') }}</text><view class="payment-network"><view class="card-networks"><text class="visa-word">VISA</text><view class="mastercard-mark" /><text>Stripe</text></view><LineIcon name="check" :size="20" /></view><text class="muted body-copy">{{ t('stripeNote') }}</text></view>
-      <view class="checkout-section"><text class="section-title">{{ t('orderSummary') }} · {{ lines.reduce((n, l) => n + l.qty, 0) }}</text><view v-for="line in lines" :key="lineKey(line)" class="checkout-mini-line"><image :src="product(line)?.images[0] || '/static/product-placeholder.png'" mode="aspectFill" /><view><text class="line-name">{{ product(line) ? productName(product(line)) : line.productId }}</text><text class="muted">{{ colorName(line.color, product(line)) }} · {{ sizeName(line.size, state.language === 'en') }} · {{ line.qty }}</text><text class="line-price">{{ money((product(line)?.price || 0) * line.qty) }}</text></view></view>
+      <view class="checkout-section"><text class="section-title">{{ t('orderSummary') }} · {{ lines.reduce((n, l) => n + l.qty, 0) }}</text><view v-for="line in lines" :key="lineKey(line)" class="checkout-mini-line"><image :src="thumbnailUrl(product(line)?.images[0]) || '/static/product-placeholder.png'" mode="aspectFill" /><view><text class="line-name">{{ product(line) ? productName(product(line)) : line.productId }}</text><text class="muted">{{ colorName(line.color, product(line)) }} · {{ sizeName(line.size, state.language === 'en') }} · {{ line.qty }}</text><text class="line-price">{{ money((product(line)?.price || 0) * line.qty) }}</text></view></view>
       <view class="row"><input v-model="coupon" :disabled="busy" :placeholder="t('coupon')" :aria-label="t('coupon')" maxlength="30" /><button class="chip" :disabled="busy || quoteLoading" @click="updateQuote">{{ t('apply') }}</button></view>
       <text v-if="quote?.appliedCoupon" class="muted">{{ quote.appliedCoupon }}</text>
       <text v-if="quoteLoading" class="muted">{{ t('loading') }}</text><text v-if="error" class="error">{{ error }}</text><OrderTotals show-card-estimate :quote="quote" :currency="currency" />
@@ -28,8 +28,8 @@
 <script setup>
 import { computed, ref } from 'vue'; import { onLoad, onShow } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue'; import OrderTotals from '../../components/OrderTotals.vue'; import EmptyState from '../../components/EmptyState.vue';
-import { state, go, persist, saveOrder, refreshProducts, toast } from '../../store.js'; import { t, money, productName, errorText, colorName } from '../../i18n.js'; import { api } from '../../api.js'; import LineIcon from '../../components/LineIcon.vue';
-import { aedAmount, orderPayload, validateCheckoutSession, checkoutFingerprint, addressValid, validateVariant, lineKey, sizeName } from '../../core/commerce.js';
+import { state, go, persist, saveOrder, loadProductsById, toast } from '../../store.js'; import { t, money, productName, errorText, colorName } from '../../i18n.js'; import { api } from '../../api.js'; import LineIcon from '../../components/LineIcon.vue';
+import { thumbnailUrl, aedAmount, orderPayload, validateCheckoutSession, checkoutFingerprint, addressValid, validateVariant, lineKey, sizeName } from '../../core/commerce.js';
 const product = line => state.products.find(p => p.id === line.productId);
 const lines = ref([]), source = ref('cart'), quote = ref(null), quoteLoading = ref(false), busy = ref(false), error = ref(''), coupon = ref(''), note = ref(''), currency = ref('USD'), accepted = ref(false);
 const addressIndex = computed(() => Math.max(0, state.addresses.findIndex(a => a.id === state.selectedAddressId)));
@@ -45,8 +45,9 @@ async function updateQuote() {
   if (!lines.value.length) return;
   const sequence = ++quoteSequence; quoteLoading.value = true; quote.value = null; error.value = ''; accepted.value = false;
   try {
-    await refreshProducts();
-    if (lines.value.some(line => !validateVariant(state.products.find(p => p.id === line.productId), line))) throw new Error(t('unavailable'));
+    const { fresh } = await loadProductsById(lines.value.map(line => line.productId));
+    if (sequence !== quoteSequence) return;
+    if (lines.value.some(line => !validateVariant(fresh.find(p => p.id === line.productId), line))) throw new Error(t('unavailable'));
     const value = await api.quote(lines.value, coupon.value.trim()); if (sequence === quoteSequence) quote.value = value;
   } catch (e) { if (sequence === quoteSequence) error.value = errorText(e); } finally { if (sequence === quoteSequence) quoteLoading.value = false; }
 }

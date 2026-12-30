@@ -80,6 +80,13 @@ public class Product {
 
     private LocalDateTime updatedAt;
 
+    @Column(updatable = false)
+    private LocalDateTime createdAt;
+
+    @JsonIgnore
+    @Column
+    private Long viewCount = 0L;
+
     @Column(length = 512)
     private String colors; // Comma separated: brown,black
 
@@ -136,7 +143,10 @@ public class Product {
 
     @PrePersist
     protected void onCreate() {
-        if (updatedAt == null) updatedAt = LocalDateTime.now();
+        LocalDateTime now = LocalDateTime.now();
+        if (createdAt == null) createdAt = now;
+        if (updatedAt == null) updatedAt = now;
+        if (viewCount == null) viewCount = 0L;
     }
 
     @PreUpdate
@@ -149,6 +159,9 @@ public class Product {
 
     public LocalDateTime getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(LocalDateTime updatedAt) { this.updatedAt = updatedAt; }
+    public LocalDateTime getCreatedAt() { return createdAt; }
+    public void setCreatedAt(LocalDateTime createdAt) { this.createdAt = createdAt; }
+    public Long getViewCount() { return viewCount == null ? 0L : viewCount; }
 
     public String getName() { return name; }
     public void setName(String name) { this.name = name; }

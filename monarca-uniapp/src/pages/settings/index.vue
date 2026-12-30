@@ -7,7 +7,7 @@
       <text class="section-title">{{ t('metaAdsTitle') }}</text>
       <template v-if="metaConfigured">
         <text class="body-copy">{{ t('metaAdsDisclosure') }}</text>
-        <button class="secondary" :disabled="busy || status === 'restricted' || status === 'denied'"
+        <button class="secondary" :disabled="busy"
           :loading="busy" @click="changeMetaConsent">{{ t(metaEnabled ? 'metaAdsStop' : 'metaAdsConsent') }}</button>
         <text class="muted">{{ t(message) }}</text>
       </template>
@@ -15,7 +15,7 @@
     </view>
     <!-- #endif -->
     <button class="menu-row" @click="go('policy', { type: 'privacy' })">{{ t('privacy') }}</button>
-    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.5</text>
+    <view class="card"><text class="body-copy">{{ t('clearNote') }}</text><button class="secondary" @click="clear">{{ t('clearLocal') }}</button></view><text class="muted">Monarca · uni-app · 4.7.6</text>
   </AppShell>
 </template>
 <script setup>
@@ -46,7 +46,6 @@ async function changeMetaConsent() {
   try {
     const result = await setMetaEventsEnabled(!metaEnabled.value);
     if (result === 'error' || result === 'unavailable') toast(t('metaAdsSaveFailed'));
-    if (result === 'notDetermined') toast(t('metaAdsNotDetermined'));
   } finally {
     busy.value = false;
     refreshConsent();

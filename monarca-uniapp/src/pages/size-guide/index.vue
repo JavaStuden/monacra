@@ -9,7 +9,7 @@
       <view v-if="!product.sizeChartUrl && !product.measure" class="notice">{{ text('لا يوجد جدول منشور لهذا الموديل حالياً. تواصلي مع المتجر قبل اختيار المقاس.', 'No measurements have been published for this model. Contact the store before choosing a size.') }}</view>
       <text class="body-copy">{{ t('size') }}: {{ product.sizes.map(s => sizeName(s, state.language === 'en')).join(' · ') }}</text>
     </template>
-    <text v-else class="muted body-copy">{{ state.loading ? t('loading') : t('unavailable') }}</text>
+    <text v-else class="muted body-copy">{{ loading ? t('loading') : t('unavailable') }}</text>
     <button class="secondary" @click="go('support')">{{ t('contact') }}</button>
   </AppShell>
 </template>
@@ -17,12 +17,16 @@
 import { ref, computed } from 'vue';
 import { onLoad } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
-import { state, go, refreshProducts } from '../../store.js';
+import { state, go, loadProductsById } from '../../store.js';
 import { t, text, productName } from '../../i18n.js';
 import { sizeName } from '../../core/commerce.js';
 const id = ref(0), failed = ref(false);
 const product = computed(() => state.products.find(p => p.id === id.value));
-onLoad(async options => { id.value = Number(options.id); try { await refreshProducts(); } catch {} });
+const loading = ref(true);
+onLoad(async options => {
+  id.value = Number(options.id);
+  try { await loadProductsById([id.value]); } catch {} finally { loading.value = false; }
+});
 function preview() { if (product.value?.sizeChartUrl) uni.previewImage({ urls: [product.value.sizeChartUrl], current: product.value.sizeChartUrl }); }
 </script>
 <style scoped>

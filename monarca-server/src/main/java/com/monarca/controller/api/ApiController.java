@@ -15,13 +15,16 @@ import com.monarca.entity.ReturnRequest;
 import com.monarca.repository.AppConfigRepository;
 import com.monarca.service.FulfillmentService;
 import com.monarca.service.OrderService;
+import com.monarca.service.PhotoSearchService;
 import com.monarca.service.ProductService;
 import com.monarca.service.CatalogCategoryService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.math.BigDecimal;
 import java.util.HashMap;
@@ -35,21 +38,37 @@ import java.util.UUID;
 public class ApiController {
 
     private final ProductService productService;
+    private final PhotoSearchService photoSearchService;
     private final CatalogCategoryService categoryService;
     private final FulfillmentService fulfillmentService;
     private final OrderService orderService;
     private final AppConfigRepository appConfigRepository;
 
     public ApiController(ProductService productService,
+                         PhotoSearchService photoSearchService,
                          CatalogCategoryService categoryService,
                          FulfillmentService fulfillmentService,
                          OrderService orderService,
                          AppConfigRepository appConfigRepository) {
         this.productService = productService;
+        this.photoSearchService = photoSearchService;
         this.categoryService = categoryService;
         this.fulfillmentService = fulfillmentService;
         this.orderService = orderService;
         this.appConfigRepository = appConfigRepository;
+    }
+
+    @PostMapping(value = "/photo-search", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @Operation(summary = "Find visually similar products from an uploaded JPG or PNG")
+    public R<List<PublicProductResponse>> photoSearch(
+            @RequestPart("image") MultipartFile image,
+            @RequestParam(defaultValue = "women") String gender,
+            @RequestParam(defaultValue = "8") int limit) {
+        try {
+            return R.ok(photoSearchService.search(image, gender, limit));
+        } catch (IllegalArgumentException ex) {
+            return R.fail(400, ex.getMessage());
+        }
     }
 
     @GetMapping("/products")
@@ -63,11 +82,28 @@ public class ApiController {
             @RequestParam(required = false) String sort,
             @RequestParam(required = false) String gender) {
         try {
+            Map<Long, Long> salesCounts = productService.paidSalesCounts();
             return R.ok(productService.filter(category, source, minPrice, maxPrice, query, sort, gender)
-                    .stream().map(PublicProductResponse::from).toList());
+                    .stream().map(product -> PublicProductResponse.from(product,
+                            salesCounts.getOrDefault(product.getId(), 0L))).toList());
         } catch (IllegalArgumentException e) {
             return R.fail(400, e.getMessage());
         }
+    }
+
+    @GetMapping("/catalog/index")
+    public R<List<ProductService.FeedEntry>> feedIndex(@RequestParam String gender) {
+        if (!List.of("women", "men").contains(gender)) return R.fail(400, "INVALID_PRODUCT_GENDER");
+        return R.ok(productService.feedIndex(gender));
+    }
+
+    @GetMapping("/catalog/items")
+    public R<?> catalogItems(@RequestParam List<Long> ids, @RequestParam(defaultValue = "false") boolean brief) {
+        if (ids.isEmpty() || ids.size() > 200 || ids.stream().anyMatch(id -> id == null || id <= 0)) {
+            return R.fail(400, "INVALID_PRODUCT_IDS");
+        }
+        if (brief) return R.ok(productService.listingsByIds(ids));
+        return R.ok(productService.productsByIds(ids));
     }
 
     @GetMapping("/categories")
@@ -83,7 +119,14 @@ public class ApiController {
         if (p == null) {
             return R.fail(404, "Product not found");
         }
-        return R.ok(PublicProductResponse.from(p));
+        return R.ok(PublicProductResponse.from(p,
+                productService.paidSalesCounts().getOrDefault(p.getId(), 0L)));
+    }
+
+    @PostMapping("/products/{id}/view")
+    @Operation(summary = "Record an anonymous aggregate product detail view")
+    public R<Boolean> recordProductView(@PathVariable Long id) {
+        return productService.recordView(id) ? R.ok(true) : R.fail(404, "Product not found");
     }
 
     @PostMapping("/checkout/quote")

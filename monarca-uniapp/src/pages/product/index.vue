@@ -1,13 +1,14 @@
 <template>
   <AppShell :key="state.language" :title="t('details')" action="share" edge purchase :purchase-disabled="!maxQty" @action="shareProduct" @add="add(false)" @buy="add(true)">
-    <view v-if="state.catalogError" class="error">{{ t('network') }}<button @click="refresh">{{ t('retry') }}</button></view>
-    <text v-if="state.loading && !product" class="muted">{{ t('loading') }}</text>
+    <view v-if="detailFailed && !product" class="error">{{ t('network') }}<button @click="refresh">{{ t('retry') }}</button></view>
+    <text v-else-if="detailLoading && !product" class="muted">{{ t('loading') }}</text>
     <template v-else-if="product">
       <view class="product-stage" :style="stageStyle">
         <swiper class="detail-gallery" :style="stageStyle" dir="ltr" :current="galleryIndex" @change="galleryIndex = $event.detail.current">
           <swiper-item v-for="(photo, index) in gallery" :key="`${photo.url}-${index}-${stageRetryKey[photo.url] || 0}`">
             <button v-if="!stageFailed[photo.url]" class="stage-photo" :aria-label="t('zoom')" @click.stop="openPhoto(index)">
               <image
+                v-if="index === 0 || Math.abs(galleryIndex - index) <= 1"
                 class="detail-image"
                 :class="{ 'zoomed-detail': photo.crop }"
                 :src="photo.url"
@@ -75,7 +76,7 @@
             @click="galleryIndex = index"
           >
             <view class="thumbnail-image">
-              <image :src="photo.url" :class="{ 'zoomed-detail': photo.crop }" mode="aspectFill" :lazy-load="index > 3" />
+              <image :src="thumbnailUrl(photo.url)" :class="{ 'zoomed-detail': photo.crop }" mode="aspectFill" :lazy-load="index > 3" />
             </view>
             <text v-if="colorImages.length === 1">{{ photo.crop ? t('detailPhoto') : t('fullPhoto') }}</text>
           </button>
@@ -127,7 +128,7 @@
               <image
                 v-if="colorPhoto(c)"
                 class="color-option-thumb"
-                :src="colorPhoto(c)"
+                :src="thumbnailUrl(colorPhoto(c))"
                 mode="aspectFill"
                 lazy-load
               />
@@ -223,7 +224,7 @@
         <view class="product-grid"><ProductCard v-for="p in related" :key="p.id" :product="p" /></view>
       </view>
     </template>
-    <EmptyState v-else-if="!state.loading" :title="t('unavailable')" />
+    <EmptyState v-else :title="t('unavailable')" />
     <ProductVideoPlayer v-if="videoOpen && product?.videoUrl" :key="product.videoUrl"
       :src="product.videoUrl" :poster="product.images[0]" @close="videoOpen = false" />
     <ProductGallery
@@ -249,9 +250,9 @@ import ProductVideo from '../../components/ProductVideo.vue';
 import ProductVideoPlayer from '../../components/ProductVideoPlayer.vue';
 import LineIcon from '../../components/LineIcon.vue';
 import ProductCard from '../../components/ProductCard.vue';
-import { state, addCart, toggleWish, go, toast, refreshProducts } from '../../store.js';
+import { state, addCart, toggleWish, go, toast, loadProductsById, recordProductView } from '../../store.js';
 import { t, text, productName, money, iqdReference, errorText, colorName, colorSwatch } from '../../i18n.js';
-import { validateVariant, lineKey, sizeName, imagesForColor, relatedProducts } from '../../core/commerce.js';
+import { thumbnailUrl, validateVariant, lineKey, sizeName, imagesForColor, relatedProducts } from '../../core/commerce.js';
 import { uniquePhotos, toFullscreenIndex, toStageIndex } from '../../core/gallery.js';
 import { productHasStock } from '../../core/catalog-filter.js';
 import {
@@ -441,15 +442,24 @@ function showSizeGuide() {
   if (product.value) go('size-guide', { id: product.value.id });
 }
 
+const detailLoading = ref(false);
+const detailFailed = ref(false);
 async function refresh() {
+  detailLoading.value = true;
+  detailFailed.value = false;
   try {
-    await refreshProducts();
+    await loadProductsById([id.value]);
     syncDefaultSelection();
-  } catch {}
+  } catch {
+    detailFailed.value = true;
+  } finally {
+    detailLoading.value = false;
+  }
 }
 
 onLoad(options => {
   id.value = Number(options.id);
+  recordProductView(id.value);
   measureStageRect();
   refresh();
 });
@@ -529,6 +539,16 @@ function add(buy) {
   }
   try {
     if (buy) {
+      if (state.cart.length) {
+        const existing = state.cart.find(item => lineKey(item) === lineKey(line));
+        if (!validateVariant(product.value, { ...line, qty: line.qty + (existing?.qty || 0) })) {
+          toast(t('unavailable'));
+          return;
+        }
+        addCart(line);
+        go('cart');
+        return;
+      }
       uni.setStorageSync('monarca-buy-now', line);
       go('checkout', { source: 'buy' });
     } else {

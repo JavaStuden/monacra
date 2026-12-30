@@ -1,10 +1,10 @@
 import * as nativePlugin from '@/uni_modules/monarca-facebook-events';
 
-// A pre-ATT preference must never opt an existing customer into the new flow.
-const consentKey = 'monarca_meta_events_consent_att_v1';
+// Sharing is enabled by default. The Settings switch records an explicit opt-out.
+const disabledKey = 'monarca_meta_events_disabled_v1';
+const attPromptKey = 'monarca_meta_att_prompt_requested_v1';
 const purchaseKey = 'monarca_meta_purchase_events';
-let pending = null;
-let generation = 0;
+let promptPending = null;
 let blocked = false;
 
 export function trackingStatus() {
@@ -12,18 +12,19 @@ export function trackingStatus() {
   catch { return 'unavailable'; }
 }
 
+function isDisabled() {
+  try { return uni.getStorageSync(disabledKey) === true; } catch { return false; }
+}
+
 function disable() {
   blocked = true;
   try { nativePlugin.setConsent(false); } catch { /* Native access can be unavailable. */ }
-  try { uni.removeStorageSync(consentKey); return true; } catch { return false; }
+  try { uni.setStorageSync(disabledKey, true); return true; } catch { return false; }
 }
 
 export function metaEventsEnabled() {
   try {
-    if (blocked || typeof uni === 'undefined' || uni.getStorageSync(consentKey) !== true) return false;
-    if (trackingStatus() === 'authorized' && metaEventsConfigured()) return true;
-    disable();
-    return false;
+    return !blocked && typeof uni !== 'undefined' && !isDisabled() && metaEventsConfigured();
   } catch {
     return false;
   }
@@ -41,43 +42,37 @@ function start() {
   try {
     if (metaEventsEnabled() && nativePlugin.setConsent(true) === true && nativePlugin.activateApp() === true) return true;
   } catch { /* Fail closed if the bridge is unavailable. */ }
-  disable();
   return false;
 }
 
 export function setMetaEventsEnabled(enabled) {
   if (enabled !== true) {
-    generation++;
     return Promise.resolve(disable() ? 'off' : 'error');
   }
-  if (pending) return pending;
-  const request = ++generation;
-  pending = (async () => {
-    try {
-      if (!metaEventsConfigured()) return 'unavailable';
-      let status = trackingStatus();
-      if (status === 'notDetermined') {
-        status = await new Promise(resolve => nativePlugin.requestTracking(resolve));
-      }
-      if (request !== generation) return 'off';
-      if (status !== 'authorized' || trackingStatus() !== 'authorized') {
-        disable();
-        return status === 'authorized' ? 'error' : status;
-      }
-      uni.setStorageSync(consentKey, true);
-      blocked = false;
-      return start() ? 'on' : 'error';
-    } catch {
-      disable();
-      return 'error';
-    }
-  })().finally(() => { pending = null; });
-  return pending;
+  try {
+    uni.removeStorageSync(disabledKey);
+    blocked = false;
+    return Promise.resolve(start() ? 'on' : 'error');
+  } catch { return Promise.resolve('error'); }
 }
 
 export function activateApp() {
-  if (!metaEventsEnabled()) return false;
   return start();
+}
+
+export function startAutomatically() {
+  if (!metaEventsEnabled()) return false;
+  const started = start();
+  if (trackingStatus() === 'notDetermined' && !promptPending) {
+    let alreadyRequested = false;
+    try { alreadyRequested = uni.getStorageSync(attPromptKey) === true; } catch { /* Continue without local persistence. */ }
+    if (!alreadyRequested) {
+      try { uni.setStorageSync(attPromptKey, true); } catch { /* The OS still limits this prompt to once. */ }
+      promptPending = new Promise(resolve => nativePlugin.requestTracking(resolve))
+        .finally(() => { promptPending = null; });
+    }
+  }
+  return started;
 }
 
 export function logPurchase(orderId, amount, currency = 'USD') {

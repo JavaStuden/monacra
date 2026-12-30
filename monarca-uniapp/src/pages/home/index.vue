@@ -6,11 +6,11 @@
     <view id="home-feed" class="home-products">
       <view class="section-head">
         <text class="section-title">{{ t(state.department === 'men' ? 'menCollection' : 'womenCollection') }}</text>
-        <button class="text-button" @click="go('catalog', homeSource !== 'all' ? { source: homeSource } : {})">{{ t('filterSearch') }}<LineIcon name="arrow" :size="15" :mirror="state.language === 'en'" /></button>
+        <button class="text-button" @click="go('catalog', homeSource !== 'all' ? { source: homeSource } : {})">{{ t('viewAll') }}<LineIcon name="arrow" :size="15" :mirror="state.language === 'en'" /></button>
       </view>
-      <text v-if="state.loading && !state.products.length" class="muted inset">{{ t('loading') }}</text>
-      <view v-if="state.catalogError" class="error network-error"><text>{{ t('network') }}</text><text class="network-detail">{{ networkNote }}</text><view class="network-actions"><button class="secondary" @click="refresh">{{ t('retry') }}</button><text class="network-type">{{ networkName }}</text></view></view>
-      <view v-else-if="!state.loading && !allDepartmentProducts.length" class="department-empty"><text class="section-title">{{ t('departmentEmpty') }}</text><text>{{ t('departmentEmptyNote') }}</text></view>
+      <text v-if="loading && !visibleProducts.length" class="muted inset">{{ t('loading') }}</text>
+      <view v-else-if="failed && !visibleProducts.length" class="error network-error"><text>{{ t('network') }}</text><text class="network-detail">{{ networkNote }}</text><view class="network-actions"><button class="secondary" @click="refresh(true)">{{ t('retry') }}</button><text class="network-type">{{ networkName }}</text></view><button v-if="homeSource !== 'all'" class="text-button" @click="selectSource('all')">{{ t('showAllPieces') }}</button></view>
+      <view v-else-if="!allDepartmentProducts.length" class="department-empty"><text class="section-title">{{ t('departmentEmpty') }}</text><text>{{ t('departmentEmptyNote') }}</text></view>
       <template v-else-if="allDepartmentProducts.length">
         <view class="home-source-bar">
           <view class="home-source-tabs">
@@ -46,9 +46,12 @@
           <button class="secondary home-reset-source" @click="selectSource('all')">{{ t('showAllPieces') }}</button>
         </view>
         <template v-else>
-          <view class="product-grid"><ProductCard v-for="p in visibleProducts" :key="p.id" :product="p" /></view>
-          <view v-if="remainingCount > 0" class="home-feed-more home-feed-sentinel">
-            <button class="secondary home-load-more-btn" @click="loadMore">{{ t('loadMore') }} (<text class="ltr">{{ formatCount(remainingCount) }}</text>)</button>
+          <view class="product-grid"><ProductCard v-for="(p, index) in visibleProducts" :key="p.id" :product="p" :priority="index < 4" /></view>
+          <view v-if="failed" class="home-feed-more">
+            <button class="secondary" @click="retry">{{ t('retry') }}</button>
+          </view>
+          <view v-else-if="loading || remainingCount > 0" class="home-feed-more home-feed-sentinel">
+            <button class="secondary home-load-more-btn" :disabled="loading" @click="loadMore">{{ loading ? t('loading') : t('loadMore') }} <text v-if="!loading" class="ltr">({{ formatCount(remainingCount) }})</text></button>
           </view>
           <view v-else class="home-feed-end">
             <LineIcon name="check" :size="15" />
@@ -62,44 +65,34 @@
   </AppShell>
 </template>
 <script setup>
-import { computed, ref, watch, nextTick, getCurrentInstance, onBeforeUnmount } from 'vue';
-import { onShow, onReachBottom } from '@dcloudio/uni-app';
+import { computed, watch, nextTick, getCurrentInstance, onBeforeUnmount } from 'vue';
+import { onShow, onHide, onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import ProductCard from '../../components/ProductCard.vue';
 import LineIcon from '../../components/LineIcon.vue';
 import RoundCategories from '../../components/RoundCategories.vue';
-import { state, go, refreshProducts, refreshNetworkStatus } from '../../store.js';
+import { state, go, refreshNetworkStatus, rotateFeedSeed } from '../../store.js';
 import { networkState, networkLabel } from '../../network.js';
 import { t, text, formatCount } from '../../i18n.js';
-import { HOME_BATCH_SIZE, filterHomeProducts, productSource } from '../../core/commerce.js';
+import { useHomeFeed } from '../../home-feed.js';
 
 const instance = getCurrentInstance();
-const homeSource = ref('all');
-const visibleLimit = ref(HOME_BATCH_SIZE);
-
-const allDepartmentProducts = computed(() => filterHomeProducts(state.products, state.department, 'all'));
-const iraqCount = computed(() => allDepartmentProducts.value.filter(p => productSource(p) === 'iraq').length);
-const chinaCount = computed(() => allDepartmentProducts.value.filter(p => productSource(p) === 'china').length);
-const filteredProducts = computed(() => filterHomeProducts(state.products, state.department, homeSource.value));
-const visibleProducts = computed(() => filteredProducts.value.slice(0, visibleLimit.value));
-const remainingCount = computed(() => Math.max(0, filteredProducts.value.length - visibleProducts.value.length));
-const menCover = computed(() => allDepartmentProducts.value.find(p => p.gender === 'men')?.images[0] || allDepartmentProducts.value[0]?.images[0] || '');
+const { homeSource, loading, failed, visibleProducts, allDepartmentProducts, filteredProducts,
+  iraqCount, chinaCount, remainingCount, refresh, loadMore, retry } = useHomeFeed();
+const menCover = computed(() => visibleProducts.value.find(p => p.gender === 'men')?.images[0] || visibleProducts.value[0]?.images[0] || '');
 const selectedCity = computed(() => state.addresses.find(a => a.id === state.selectedAddressId)?.city || text('العراق', 'Iraq'));
 const networkName = computed(() => networkLabel(state.language));
 const networkNote = computed(() => networkState.type === 'wifi' ? t('networkWifiNote') : t('networkMobileNote'));
 
+let active = false;
 watch(() => state.department, () => {
   homeSource.value = 'all';
-  visibleLimit.value = HOME_BATCH_SIZE;
+  if (active) refresh();
 });
 
 function selectSource(source) {
   homeSource.value = source;
-  visibleLimit.value = HOME_BATCH_SIZE;
-}
-
-function loadMore() {
-  if (remainingCount.value > 0) visibleLimit.value += HOME_BATCH_SIZE;
+  refresh();
 }
 
 function scrollToFeed() {
@@ -109,22 +102,38 @@ function scrollToFeed() {
 let feedObserver = null;
 function bindSentinelObserver() {
   if (feedObserver) { feedObserver.disconnect(); feedObserver = null; }
-  if (remainingCount.value <= 0 || typeof uni === 'undefined' || typeof uni.createIntersectionObserver !== 'function') return;
+  if (!active || loading.value || failed.value || remainingCount.value <= 0 || typeof uni.createIntersectionObserver !== 'function') return;
   nextTick(() => {
-    if (remainingCount.value <= 0) return;
+    if (!active || loading.value || failed.value || remainingCount.value <= 0 || feedObserver) return;
     try {
       feedObserver = uni.createIntersectionObserver(instance?.proxy || undefined);
-      feedObserver.relativeToViewport({ bottom: 420 }).observe('.home-feed-sentinel', res => {
-        if (res && res.intersectionRatio > 0) loadMore();
+      feedObserver.relativeToViewport({ bottom: 760 }).observe('.home-feed-sentinel', res => {
+        if (active && res && res.intersectionRatio > 0) loadMore();
       });
     } catch {}
   });
 }
 
-watch([filteredProducts, visibleLimit], bindSentinelObserver, { immediate: true });
+watch([remainingCount, loading, failed], bindSentinelObserver);
 onReachBottom(loadMore);
-onBeforeUnmount(() => { if (feedObserver) { feedObserver.disconnect(); feedObserver = null; } });
-
-function refresh() { refreshNetworkStatus(); refreshProducts().catch(() => {}); }
-onShow(refresh);
+function reconnect() {
+  if (active && failed.value) retry();
+}
+uni.$on('monarca-network-restored', reconnect);
+onBeforeUnmount(() => {
+  active = false;
+  uni.$off('monarca-network-restored', reconnect);
+  bindSentinelObserver();
+});
+onHide(() => { active = false; bindSentinelObserver(); });
+onShow(() => {
+  active = true;
+  refreshNetworkStatus();
+  refresh();
+  bindSentinelObserver();
+});
+onPullDownRefresh(() => {
+  rotateFeedSeed();
+  refresh(true).finally(() => uni.stopPullDownRefresh());
+});
 </script>

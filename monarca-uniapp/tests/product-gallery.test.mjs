@@ -113,7 +113,8 @@ test('ProductGallery removes vertical scroll list and avoids native album/camera
   assert.equal(/scroll-y/.test(source), false, 'Vertical photo list must be removed');
   assert.equal(/<swiper\b/.test(source), true, 'Fullscreen horizontal swiper must be present');
   assert.equal(/uni\.previewImage|saveImageToPhotosAlbum|chooseImage/.test(source), false, 'Must not invoke album/camera APIs');
-  assert.match(source, /:lazy-load="Math\.abs\(index - activeIndex\) > 1"/, 'Offscreen fullscreen slides should lazy-load');
+  assert.match(source, /v-if="Math\.abs\(index - activeIndex\) <= 1"\s+class="pg-image"/, 'Only the current and adjacent slides mount full-resolution images');
+  assert.match(source, /class="pg-thumb-image" :src="thumbnailUrl\(url\)"/, 'The thumbnail rail only requests reduced photos');
   assert.match(source, /retryPhoto\(/, 'Fullscreen gallery must expose per-image retry');
   assert.match(source, /dir="ltr"/, 'Gallery swiper and thumbnail rail stay LTR in RTL locales');
 });

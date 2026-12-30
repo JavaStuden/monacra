@@ -1,15 +1,16 @@
 <script setup>
 import { onLaunch, onShow, onHide } from '@dcloudio/uni-app';
-import { refreshProducts, refreshNetworkStatus } from './store.js';
-import { activateApp } from './core/meta-events.js';
+import { refreshCategories, refreshNetworkStatus } from './store.js';
+import { startAutomatically } from './core/meta-events.js';
 onLaunch(() => {
-  refreshNetworkStatus().finally(() => refreshProducts().catch(() => {}));
+  refreshNetworkStatus();
+  refreshCategories();
   if (typeof uni.onNetworkStatusChange === 'function') uni.onNetworkStatusChange(result => {
     refreshNetworkStatus();
-    if (result?.isConnected) refreshProducts().catch(() => {});
+    if (result?.isConnected) uni.$emit('monarca-network-restored');
   });
 });
-onShow(() => { activateApp(); refreshNetworkStatus(); uni.$emit('monarca-app-visible', true); });
+onShow(() => { startAutomatically(); refreshNetworkStatus(); uni.$emit('monarca-app-visible', true); });
 onHide(() => uni.$emit('monarca-app-visible', false));
 </script>
 <style>

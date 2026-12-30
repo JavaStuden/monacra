@@ -30,7 +30,7 @@ public final class MonarcaMetaEventsNative {
         }
     }
 
-    // Only the iOS settings control requests ATT, never launch or checkout.
+    // This method is called automatically on the first active app screen.
     static func requestTracking(_ callback: @escaping (String) -> Void) {
         DispatchQueue.main.async {
             guard isConfigured() else { callback("unavailable"); return }
@@ -44,6 +44,9 @@ public final class MonarcaMetaEventsNative {
             ATTrackingManager.requestTrackingAuthorization { _ in
                 DispatchQueue.main.async {
                     requesting = false
+                    if initialized {
+                        applyTrackingConsent()
+                    }
                     callback(trackingStatus())
                 }
             }
@@ -52,7 +55,7 @@ public final class MonarcaMetaEventsNative {
 
     static func setConsent(_ enabled: Bool) -> Bool {
         return onMain {
-            hasConsent = enabled && isConfigured() && trackingStatus() == "authorized"
+            hasConsent = enabled && isConfigured()
             if initialized {
                 applyTrackingConsent()
             }
@@ -61,18 +64,19 @@ public final class MonarcaMetaEventsNative {
     }
 
     private static func applyTrackingConsent() {
-        let allowed = hasConsent && trackingStatus() == "authorized"
+        let allowed = hasConsent && isConfigured()
+        let trackingAllowed = allowed && trackingStatus() == "authorized"
         Settings.shared.isAutoLogAppEventsEnabled = allowed
-        Settings.shared.isAdvertiserIDCollectionEnabled = allowed
+        Settings.shared.isAdvertiserIDCollectionEnabled = trackingAllowed
         if #available(iOS 17.0, *) {
             // Meta reads App Tracking Transparency status directly on iOS 17 and later.
         } else {
-            Settings.shared.isAdvertiserTrackingEnabled = allowed
+            Settings.shared.isAdvertiserTrackingEnabled = trackingAllowed
         }
     }
 
     private static func maySend() -> Bool {
-        guard hasConsent, ATTrackingManager.trackingAuthorizationStatus == .authorized else {
+        guard hasConsent, isConfigured() else {
             hasConsent = false
             return false
         }
@@ -84,18 +88,13 @@ public final class MonarcaMetaEventsNative {
             guard maySend() else { return false }
             if !initialized {
                 ApplicationDelegate.shared.initializeSDK()
-                // Initialization only occurs after in-app consent and ATT authorization.
                 applyTrackingConsent()
                 AppEvents.shared.flushBehavior = .explicitOnly
                 initialized = true
             }
             guard maySend() else { return false }
-            // Queue the flush after CoreKit's main-queue activation restore.
             AppEvents.shared.activateApp()
-            DispatchQueue.main.async {
-                guard maySend() else { return }
-                AppEvents.shared.flush()
-            }
+            AppEvents.shared.flush()
             return true
         }
     }
