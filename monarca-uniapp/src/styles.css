@@ -3559,6 +3559,11 @@ textarea {
     font-size: 29px
 }
 
+.shell .hero-slide-image {
+    width: 100%;
+    height: 100%
+}
+
 .shell .hero-men-photo {
     position: absolute;
     top: 0;

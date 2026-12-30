@@ -1,7 +1,12 @@
 <template>
   <AppShell :key="state.language" home edge :back="false" active="home">
-    <view v-if="state.department === 'women'" class="hero"><image src="/static/hero.png" class="hero-image" mode="aspectFill" /><view class="hero-copy"><text class="hero-title">{{ t('timeless') }}</text><text class="hero-note">{{ t('timelessNote') }}</text><button class="hero-cta" @click="scrollToFeed">{{ t('shopNow') }}<LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" /></button></view></view>
-    <view v-else class="hero hero-men"><image v-if="menCover" class="hero-men-photo" :src="menCover" mode="aspectFit" /><view class="hero-copy"><text class="hero-title">{{ t('menHero') }}</text><text class="hero-note">{{ t('menHeroNote') }}</text><button class="hero-cta" @click="scrollToFeed">{{ t('shopNow') }}<LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" /></button></view></view>
+    <view class="hero hero-men">
+      <swiper v-if="heroItems.length" class="hero-men-photo" :autoplay="heroItems.length > 1" circular :interval="4000" :duration="600">
+        <swiper-item v-for="slide in heroItems" :key="slide.id" @click="go('product', { id: slide.id })"><image class="hero-slide-image" :src="slide.image" mode="aspectFit" /></swiper-item>
+      </swiper>
+      <image v-else-if="state.department === 'women'" class="hero-men-photo" src="/static/hero.png" mode="aspectFill" />
+      <view class="hero-copy"><text class="hero-title">{{ state.department === 'women' ? t('timeless') : t('menHero') }}</text><text class="hero-note">{{ state.department === 'women' ? t('timelessNote') : t('menHeroNote') }}</text><button class="hero-cta" @click="scrollToFeed">{{ t('shopNow') }}<LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" /></button></view>
+    </view>
     <RoundCategories />
     <view id="home-feed" class="home-products">
       <view class="section-head">
@@ -65,21 +70,34 @@
   </AppShell>
 </template>
 <script setup>
-import { computed, watch, nextTick, getCurrentInstance, onBeforeUnmount } from 'vue';
+import { computed, ref, watch, nextTick, getCurrentInstance, onBeforeUnmount } from 'vue';
 import { onShow, onHide, onReachBottom, onPullDownRefresh } from '@dcloudio/uni-app';
 import AppShell from '../../components/AppShell.vue';
 import ProductCard from '../../components/ProductCard.vue';
 import LineIcon from '../../components/LineIcon.vue';
 import RoundCategories from '../../components/RoundCategories.vue';
-import { state, go, refreshNetworkStatus, rotateFeedSeed } from '../../store.js';
+import { state, go, refreshNetworkStatus, rotateFeedSeed, loadProductsById } from '../../store.js';
 import { networkState, networkLabel } from '../../network.js';
 import { t, text, formatCount } from '../../i18n.js';
 import { useHomeFeed } from '../../home-feed.js';
+import { api } from '../../api.js';
+import { heroSlides } from '../../core/hero-slides.js';
 
 const instance = getCurrentInstance();
 const { homeSource, loading, failed, visibleProducts, allDepartmentProducts, filteredProducts,
   iraqCount, chinaCount, remainingCount, refresh, loadMore, retry } = useHomeFeed();
-const menCover = computed(() => visibleProducts.value.find(p => p.gender === 'men')?.images[0] || visibleProducts.value[0]?.images[0] || '');
+// Banner photos rotate through the department's products (picked in the admin config, or the newest).
+const heroConfig = ref(null);
+const heroItems = computed(() => heroSlides(state.products, heroConfig.value, state.department));
+function loadHeroConfig() {
+  api.config().then(config => {
+    heroConfig.value = config;
+    const ids = String(config?.[`home.hero.${state.department}.productIds`] || '').split(',').map(Number).filter(id => id > 0);
+    const known = new Set(state.products.map(p => p.id));
+    const missing = ids.filter(id => !known.has(id));
+    if (missing.length) loadProductsById(missing).catch(() => {});
+  }).catch(() => {});
+}
 const selectedCity = computed(() => state.addresses.find(a => a.id === state.selectedAddressId)?.city || text('العراق', 'Iraq'));
 const networkName = computed(() => networkLabel(state.language));
 const networkNote = computed(() => networkState.type === 'wifi' ? t('networkWifiNote') : t('networkMobileNote'));
@@ -87,6 +105,7 @@ const networkNote = computed(() => networkState.type === 'wifi' ? t('networkWifi
 let active = false;
 watch(() => state.department, () => {
   homeSource.value = 'all';
+  loadHeroConfig();
   if (active) refresh();
 });
 
@@ -130,6 +149,7 @@ onShow(() => {
   active = true;
   refreshNetworkStatus();
   refresh();
+  loadHeroConfig();
   bindSentinelObserver();
 });
 onPullDownRefresh(() => {
