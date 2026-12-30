@@ -251,6 +251,31 @@
     });
   }
 
+  // A shared product link (#product/<id>) should open at once, without waiting for the whole catalogue.
+  const singleLoads = new Map();
+  window.MonarcaAPI.catalogSynced = false;
+  window.MonarcaAPI.loadProduct = function loadProduct(id) {
+    const key = Number(id);
+    if (!Number.isSafeInteger(key) || key < 1) return Promise.resolve(false);
+    if (!singleLoads.has(key)) {
+      singleLoads.set(key, (async () => {
+        try {
+          const res = await fetch(`${API_BASE}/products/${key}`, { cache: 'no-store' });
+          if (!res.ok) return false;
+          const json = await res.json();
+          const store = window.Monarca;
+          if (json.code !== 200 || !json.data || !store) return false;
+          syncProduct(store, json.data);
+          if (window.location.hash.slice(1) === 'product/' + key) store.render(true);
+          return true;
+        } catch (e) {
+          return false;
+        }
+      })());
+    }
+    return singleLoads.get(key);
+  };
+
   // Automatically sync products from server when app loads
   async function initServerSync() {
     try {
@@ -288,6 +313,8 @@
     } catch (err) {
       console.warn('[MonarcaAPI] initServerSync error:', err);
     }
+    window.MonarcaAPI.catalogSynced = true;
+    if (window.location.hash.startsWith('#product/')) window.Monarca?.render(true);
   }
 
   // Hook into route changes to sync order status when viewing an order
