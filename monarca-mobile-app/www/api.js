@@ -275,6 +275,10 @@
     }
     return singleLoads.get(key);
   };
+  {
+    const opening = /^#product\/(\d+)/.exec(window.location.hash);
+    if (opening) window.MonarcaAPI.loadProduct(opening[1]);
+  }
 
   // Automatically sync products from server when app loads
   async function initServerSync() {
