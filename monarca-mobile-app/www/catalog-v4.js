@@ -539,7 +539,7 @@
     'cat-clear-recent': () => sheet('مسح سجل المشاهدة', `<p>هل تريدين مسح القطع التي شاهدتِها مؤخراً على هذا الجهاز؟</p><div class="button-stack">${btn('مسح السجل', 'cat-confirm-clear-recent')}${btn('الاحتفاظ بالسجل', 'close-sheet', 'secondary')}</div>`),
     'cat-confirm-clear-recent': () => { S().recentlyViewed = []; persist(); closeSheet(); render(); toast('تم مسح سجل المشاهدة'); },
     'cat-lookbook': el => { ui.lookbook = el.dataset.value; render(true); },
-    'pd-color': el => { ui.selectedColor = el.dataset.value; ui.pdPhotoIndex = 0; ui.pdGallery = 'full'; render(true); },
+    'pd-color': el => { ui.selectedColor = el.dataset.value; ui.pdPhotoIndex = 0; ui.pdGallery = 'full'; render(true); requestAnimationFrame(() => { const stage = document.querySelector('.pd-stage'); if (stage && stage.getBoundingClientRect().top < 0) stage.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); },
     'pd-size': el => { const p = get(ui.productId), size = el.dataset.value; if (!M.variantStockFor(p, ui.selectedColor, size)) return; ui.selectedSize = size; render(true); },
     'pd-alert': el => { const p = get(el.dataset.id); if (p) stockAlert(p, el.dataset.size); },
     'pd-qty': el => { const p = get(ui.productId); ui.productQty = Math.max(1, Math.min(M.variantStockFor(p, ui.selectedColor, ui.selectedSize), (Number(ui.productQty) || 1) + Number(el.dataset.value))); render(true); },
