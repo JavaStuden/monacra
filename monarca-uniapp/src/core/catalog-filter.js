@@ -170,13 +170,110 @@ function searchText(product, categories) {
   );
 }
 
-function searchMatcher(query, categories) {
-  const tokens = normalizeSearchText(query).split(' ').filter(Boolean);
+// Words customers type for the same thing (Iraqi dialect, spellings, English, brand names).
+// Every entry is compared after normalizeSearchText, so أ/ا, ة/ه and ى/ي need not be listed twice.
+const SEARCH_SYNONYMS = [
+  ['جاكيت', 'جاكيتات', 'جكيت', 'جاكت', 'جواكيت', 'قمصله', 'قماصل', 'jacket', 'jackets'],
+  ['منفوخ', 'منفوخه', 'نفخ', 'بفر', 'ريش', 'puffer', 'down', 'padded'],
+  ['معطف', 'معاطف', 'كوت', 'بالطو', 'قبوط', 'coat', 'coats', 'trench'],
+  ['فستان', 'فساتين', 'نفنوف', 'نفانيف', 'dress', 'dresses'],
+  ['بنطرون', 'بنطلون', 'بنطال', 'بناطيل', 'بناطرين', 'سروال', 'pants', 'trousers'],
+  ['جينز', 'كاوبوي', 'jeans', 'denim'],
+  ['تيشيرت', 'تيشرت', 'تيشيرتات', 'تي شيرت', 'tshirt', 't-shirt', 't-shirts'],
+  ['قميص', 'قمصان', 'shirt', 'shirts'],
+  ['بلوزه', 'بلوزات', 'blouse', 'blouses', 'top'],
+  ['كنزه', 'بلوفر', 'سويتر', 'تريكو', 'محبوك', 'محبوكه', 'صوف', 'knit', 'knitwear', 'sweater', 'cardigan', 'كارديغان', 'كارديجان'],
+  ['هودي', 'هوديز', 'hoodie', 'hoodies', 'سويت شيرت', 'sweatshirt'],
+  ['طقم', 'اطقم', 'بدله', 'بدلات', 'سيت', 'تراكسوت', 'ترنك', 'set', 'sets', 'tracksuit'],
+  ['صدريه', 'سديري', 'vest', 'gilet'],
+  ['حذاء', 'احذيه', 'قندره', 'قنادر', 'كندره', 'shoes', 'shoe'],
+  ['سبورت', 'رياضي', 'سنيكرز', 'سنيكر', 'sneakers', 'sneaker'],
+  ['بوت', 'بوتات', 'جزمه', 'boots', 'boot'],
+  ['نعال', 'شحاطه', 'شبشب', 'صندل', 'صنادل', 'sandals', 'slippers'],
+  ['كعب', 'heels', 'heel'],
+  ['جنطه', 'جنط', 'شنطه', 'شنط', 'حقيبه', 'حقائب', 'bag', 'bags', 'handbag'],
+  ['محفظه', 'جزدان', 'wallet', 'wallets'],
+  ['حلق', 'تراچي', 'تراكي', 'اقراط', 'earrings'],
+  ['ميداليه', 'ميداليات', 'keychain', 'keyring'],
+  ['اسود', 'سودا', 'black'], ['ابيض', 'بيضا', 'white'], ['احمر', 'حمرا', 'red'],
+  ['وردي', 'بمبي', 'زهري', 'pink'], ['ازرق', 'زرقا', 'blue'], ['كحلي', 'navy'],
+  ['بيج', 'beige', 'cream', 'كريمي'], ['رمادي', 'رصاصي', 'gray', 'grey'],
+  ['بني', 'جوزي', 'قهوائي', 'brown', 'camel', 'جملي'], ['اخضر', 'خضرا', 'زيتي', 'green', 'olive'],
+  ['نسائي', 'نساء', 'نسواني', 'بناتي', 'women', 'woman'], ['رجالي', 'رجال', 'men', 'man'],
+  ['شانيل', 'ch', 'chanel'], ['لويس', 'فيتون', 'lv', 'louis'], ['قوتشي', 'غوتشي', 'كوتشي', 'gg', 'gucci'],
+  ['ديور', 'dr', 'dior'], ['برادا', 'pr', 'prada'], ['بربري', 'بيربري', 'bb', 'burberry'],
+  ['مونكلير', 'مونكلر', 'mc', 'moncler'], ['بالنسياغا', 'بالنسياقا', 'bl', 'balenciaga'],
+  ['زارا', 'zara'], ['لورو', 'بيانا', 'lp', 'loro'], ['سيلين', 'cl', 'celine'],
+  ['فندي', 'fd', 'fendi'], ['فالنتينو', 'vl', 'valentino'], ['هيرمز', 'هرمز', 'hm', 'hermes'],
+  ['ايف سان لوران', 'سان لوران', 'ysl', 'saint laurent']
+].map(group => group.map(word => normalizeSearchText(word)).filter(Boolean));
+
+const synonymIndex = new Map();
+for (const group of SEARCH_SYNONYMS) for (const word of group) {
+  synonymIndex.set(word, [...new Set([...(synonymIndex.get(word) || []), ...group])]);
+}
+
+// Short words (brand codes, "men", "red") only count as whole words, so "mc" does not match inside "mcm" or "men" inside "women".
+function tokenAlternatives(token) {
+  const out = new Set([token]);
+  if (token.length > 4 && token.startsWith('ال')) out.add(token.slice(2));
+  for (const word of [...out]) for (const alt of synonymIndex.get(word) || []) out.add(alt);
+  return [...out];
+}
+
+function containsWord(text, words, word) {
+  return word.length <= 3 ? words.includes(word) : text.includes(word);
+}
+
+// One letter missing, extra, or swapped for another (only for longer words).
+function nearMatch(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  let j = 0;
+  let edits = 0;
+  while (i < a.length && j < b.length) {
+    if (a[i] === b[j]) { i++; j++; continue; }
+    if (++edits > 1) return false;
+    if (a.length > b.length) i++;
+    else if (b.length > a.length) j++;
+    else { i++; j++; }
+  }
+  return edits + (a.length - i) + (b.length - j) <= 1;
+}
+
+const textCache = new WeakMap();
+function cachedText(product, categories) {
+  const hit = textCache.get(product);
+  if (hit && hit.categories === categories) return hit;
+  const text = searchText(product, categories);
+  const entry = { categories, text, words: text.split(' ') };
+  textCache.set(product, entry);
+  return entry;
+}
+
+function tokenMatches(entry, alternatives) {
+  if (alternatives.some(word => containsWord(entry.text, entry.words, word))) return true;
+  const longWords = alternatives.filter(word => word.length >= 5);
+  return longWords.length > 0 && entry.words.some(w => w.length >= 4 && longWords.some(word => nearMatch(w, word)));
+}
+
+function searchTokens(query) {
+  return normalizeSearchText(query).split(' ').filter(Boolean).map(tokenAlternatives);
+}
+
+function searchMatcher(query, categories, minShare = 1) {
+  const tokens = searchTokens(query);
   if (!tokens.length) return () => true;
+  const needed = Math.max(1, Math.ceil(tokens.length * minShare));
   return product => {
     if (!product) return false;
-    const text = searchText(product, categories);
-    return tokens.every(token => text.includes(token));
+    const entry = cachedText(product, categories);
+    let hits = 0;
+    for (const alternatives of tokens) {
+      if (tokenMatches(entry, alternatives)) hits++;
+      else if (needed === tokens.length) return false;
+    }
+    return hits >= needed;
   };
 }
 
@@ -185,13 +282,16 @@ export function matchesSearch(product, query, categories = []) {
 }
 
 export function searchSuggestions(products, query, categories) {
-  const matches = searchMatcher(query, categories);
-  const suggestions = [];
-  for (const product of products) {
-    if (matches(product)) suggestions.push(product);
-    if (suggestions.length === 5) break;
+  for (const share of [1, 0.5]) {
+    const matches = searchMatcher(query, categories, share);
+    const suggestions = [];
+    for (const product of products) {
+      if (matches(product)) suggestions.push(product);
+      if (suggestions.length === 5) break;
+    }
+    if (suggestions.length || share < 1 || searchTokens(query).length < 2) return suggestions;
   }
-  return suggestions;
+  return [];
 }
 
 export function availableSubcategories(products, category, { department = '', source = '', offers = false } = {}) {
@@ -278,9 +378,13 @@ export function filterCatalogProducts(products, options = {}) {
   if (min !== null && max !== null && min > max) return [];
 
   const normalizedSub = normalizeSubcategoryId(sub);
-  const matches = searchMatcher(query, categories);
+  // Every word must match; if that finds nothing for a longer query, show what matches most of it.
+  const strict = filterWith(searchMatcher(query, categories));
+  const matched = strict.length || searchTokens(query).length < 2
+    ? strict
+    : filterWith(searchMatcher(query, categories, 0.5));
 
-  const matched = products.filter(product => {
+  function filterWith(matches) { return products.filter(product => {
     if (!product) return false;
     if (department && !matchesDepartment(product, department)) return false;
     if (category && category !== 'all' && product.category !== category) return false;
@@ -298,7 +402,7 @@ export function filterCatalogProducts(products, options = {}) {
     if (inStockOnly && !productHasStock(product, { color, size })) return false;
 
     return true;
-  });
+  }); }
 
   if (sort === 'price_asc' || sort === 1) {
     return matched.sort((a, b) => Number(a.price) - Number(b.price) || compareProductRecency(a, b));

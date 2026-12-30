@@ -1,6 +1,8 @@
 <script setup>
 import { onLaunch, onShow, onHide } from '@dcloudio/uni-app';
-import { refreshCategories, refreshNetworkStatus } from './store.js';
+import { refreshCategories, refreshNetworkStatus, state } from './store.js';
+import { api } from './api.js';
+import { checkForAppUpdate } from './core/app-update.js';
 import { startAutomatically } from './core/meta-events.js';
 onLaunch(() => {
   refreshNetworkStatus();
@@ -10,7 +12,7 @@ onLaunch(() => {
     if (result?.isConnected) uni.$emit('monarca-network-restored');
   });
 });
-onShow(() => { startAutomatically(); refreshNetworkStatus(); uni.$emit('monarca-app-visible', true); });
+onShow(() => { startAutomatically(); refreshNetworkStatus(); uni.$emit('monarca-app-visible', true); checkForAppUpdate(api.config, state.language); });
 onHide(() => uni.$emit('monarca-app-visible', false));
 </script>
 <style>
