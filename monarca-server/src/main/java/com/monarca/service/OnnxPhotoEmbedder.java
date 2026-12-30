@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.time.Duration;
 import java.util.Map;
+import java.util.concurrent.locks.ReentrantReadWriteLock;
 
 /**
  * Image-embedding model (CLIP / SigLIP family, exported to ONNX) run on the server CPU.
@@ -49,7 +50,11 @@ public class OnnxPhotoEmbedder implements PhotoEmbedder {
     private final String preprocessorUrl;
     private final int threads;
 
+    // A native run can outlive shutdownNow() on the background indexer.
+    // Hold the session until all in-flight calls have released their tensors.
+    private final ReentrantReadWriteLock lifecycle = new ReentrantReadWriteLock();
     private volatile Loaded loaded;
+    private volatile boolean closing;
 
     public OnnxPhotoEmbedder(
             @Value("${monarca.photo-search.model.enabled:true}") boolean enabled,
@@ -81,7 +86,7 @@ public class OnnxPhotoEmbedder implements PhotoEmbedder {
 
     /** Downloads the model if needed and loads it. Safe to call more than once. */
     public synchronized void load() throws IOException, OrtException {
-        if (loaded != null) return;
+        if (loaded != null || closing) return;
         Files.createDirectories(directory);
         Path model = directory.resolve("model.onnx");
         Path config = directory.resolve("preprocessor_config.json");
@@ -102,8 +107,17 @@ public class OnnxPhotoEmbedder implements PhotoEmbedder {
         String input = session.getInputNames().iterator().next();
         String output = pickOutput(session.getOutputInfo());
         String id = "onnx-" + Long.toHexString(Files.size(model)) + "-" + preprocess.width() + "x" + preprocess.height();
-        loaded = new Loaded(env, session, input, output, preprocess, id);
-        log.info("Photo search model ready ({}, input {}, output {})", id, input, output);
+        lifecycle.writeLock().lock();
+        try {
+            if (closing) {
+                session.close();
+                return;
+            }
+            loaded = new Loaded(env, session, input, output, preprocess, id);
+            log.info("Photo search model ready ({}, input {}, output {})", id, input, output);
+        } finally {
+            lifecycle.writeLock().unlock();
+        }
     }
 
     private static String pickOutput(Map<String, NodeInfo> outputs) {
@@ -154,8 +168,17 @@ public class OnnxPhotoEmbedder implements PhotoEmbedder {
 
     @Override
     public float[] embed(BufferedImage image) {
-        Loaded current = loaded;
-        if (current == null) throw new IllegalStateException("Photo search model is not loaded");
+        lifecycle.readLock().lock();
+        try {
+            Loaded current = loaded;
+            if (current == null || closing) throw new IllegalStateException("Photo search model is not loaded");
+            return run(current, image);
+        } finally {
+            lifecycle.readLock().unlock();
+        }
+    }
+
+    private static float[] run(Loaded current, BufferedImage image) {
         Preprocess p = current.preprocess();
         float[] pixels = p.apply(image);
         try (OnnxTensor tensor = OnnxTensor.createTensor(
@@ -184,14 +207,16 @@ public class OnnxPhotoEmbedder implements PhotoEmbedder {
 
     @PreDestroy
     void close() {
-        Loaded current = loaded;
-        loaded = null;
-        if (current != null) {
-            try {
-                current.session().close();
-            } catch (OrtException ignored) {
-                // shutting down
-            }
+        closing = true;
+        lifecycle.writeLock().lock();
+        try {
+            Loaded current = loaded;
+            loaded = null;
+            if (current != null) current.session().close();
+        } catch (OrtException e) {
+            log.warn("Unable to close photo model", e);
+        } finally {
+            lifecycle.writeLock().unlock();
         }
     }
 

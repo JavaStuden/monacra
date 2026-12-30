@@ -1,0 +1,82 @@
+name: Monarca backend
+
+on:
+  pull_request:
+    branches: [main]
+    paths: ['monarca-server/**', '.github/workflows/deploy-backend.yml']
+  push:
+    branches: [main]
+    paths: ['monarca-server/**', '.github/workflows/deploy-backend.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      artifact: ${{ steps.package.outputs.artifact-id }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Test and package
+        working-directory: monarca-server
+        run: mvn --batch-mode --no-transfer-progress clean verify
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        id: package
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        with:
+          name: backend-${{ github.sha }}-${{ github.run_attempt }}
+          path: monarca-server/target/monarca-server-*.jar
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
+
+  deploy:
+    needs: build
+    if: github.repository == 'JavaStuden/monacra' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production-backend
+    concurrency:
+      group: monarca-production-backend
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.build.outputs.artifact }}
+          merge-multiple: true
+          path: release
+      - name: Publish verified backend
+        shell: bash
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST_KEY: ${{ secrets.DEPLOY_HOST_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          files=(release/monarca-server-*.jar)
+          [[ ${#files[@]} == 1 && -f "${files[0]}" && ! -L "${files[0]}" ]]
+          jar=${files[0]}
+          keydir=$(mktemp -d)
+          trap 'rm -f "$keydir/key" "$keydir/known_hosts"; rmdir "$keydir"' EXIT
+          printf '%s\n' "$DEPLOY_SSH_KEY" > "$keydir/key"
+          unset DEPLOY_SSH_KEY
+          printf '%s %s\n' "$DEPLOY_HOST" "$DEPLOY_HOST_KEY" > "$keydir/known_hosts"
+          digest=$(sha256sum "$jar" | cut -d ' ' -f 1)
+          echo "Deploying $GITHUB_SHA with SHA-256 $digest"
+          {
+            printf '%s %s %s\n' "$GITHUB_SHA" "$digest" "$(stat -c %s "$jar")"
+            cat "$jar"
+          } | ssh -T -i "$keydir/key" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$keydir/known_hosts" \
+            -o ConnectTimeout=25 -o ServerAliveInterval=15 "$DEPLOY_USER@$DEPLOY_HOST" deploy

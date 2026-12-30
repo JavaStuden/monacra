@@ -7,6 +7,10 @@ import java.awt.Color;
 import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,15 +26,54 @@ class OnnxPhotoEmbedderTest {
         return image;
     }
 
-    @Test
-    void loadsModelFromDirectoryAndReturnsUnitVectors() throws Exception {
+    private OnnxPhotoEmbedder testModel() throws Exception {
         // Tiny test model: the mean of each colour channel, as "image_embeds".
         for (String name : new String[]{"model.onnx", "preprocessor_config.json"}) {
             try (var in = getClass().getResourceAsStream("/photo-model/" + name)) {
                 Files.copy(in, directory.resolve(name));
             }
         }
-        var embedder = new OnnxPhotoEmbedder(true, directory.toString(), "", "", 1);
+        return new OnnxPhotoEmbedder(true, directory.toString(), "", "", 1);
+    }
+
+    @Test
+    void shutdownWaitsForActiveInferenceAndPreventsReload() throws Exception {
+        var embedder = testModel();
+        embedder.load();
+        var started = new CountDownLatch(1);
+        var release = new CountDownLatch(1);
+        var image = new BufferedImage(12, 12, BufferedImage.TYPE_INT_RGB) {
+            @Override
+            public int getType() {
+                started.countDown();
+                try {
+                    if (!release.await(5, TimeUnit.SECONDS)) throw new AssertionError("Image read timed out");
+                } catch (InterruptedException e) {
+                    throw new AssertionError(e);
+                }
+                return super.getType();
+            }
+        };
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var inference = workers.submit(() -> embedder.embed(image));
+            assertTrue(started.await(5, TimeUnit.SECONDS));
+            var shutdown = workers.submit(embedder::close);
+            try {
+                assertThrows(TimeoutException.class, () -> shutdown.get(150, TimeUnit.MILLISECONDS));
+            } finally {
+                release.countDown();
+            }
+            assertEquals(3, inference.get(5, TimeUnit.SECONDS).length);
+            shutdown.get(5, TimeUnit.SECONDS);
+        }
+        embedder.load();
+        assertFalse(embedder.ready());
+        assertThrows(IllegalStateException.class, () -> embedder.embed(image));
+    }
+
+    @Test
+    void loadsModelFromDirectoryAndReturnsUnitVectors() throws Exception {
+        var embedder = testModel();
         assertFalse(embedder.ready());
         assertEquals("none", embedder.modelId());
         assertThrows(IllegalStateException.class, () -> embedder.embed(solid(Color.RED, 10, 10)));
