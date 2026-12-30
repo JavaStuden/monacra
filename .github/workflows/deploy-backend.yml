@@ -19,11 +19,15 @@ jobs:
     outputs:
       artifact: ${{ steps.package.outputs.artifact-id }}
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
-        with:
-          persist-credentials: false
-          sparse-checkout: monarca-server
-          submodules: false
+      # The old home-feed-merge gitlink has no .gitmodules entry. Export just the server.
+      - name: Read backend at the triggering commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init --quiet
+          git remote add origin "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY.git"
+          git fetch --no-recurse-submodules --no-tags --depth=1 --filter=blob:none origin "$GITHUB_SHA"
+          git checkout --no-recurse-submodules FETCH_HEAD -- monarca-server
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
