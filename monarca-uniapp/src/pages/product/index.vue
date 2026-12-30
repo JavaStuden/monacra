@@ -161,6 +161,11 @@
         </view>
         <text v-if="hasUnavailableSizes" class="muted variant-note">{{ t('sizeUnavailableHint') }}</text>
 
+        <button class="ask-whatsapp" @click="askOnWhatsApp">
+          <LineIcon name="whatsapp" :size="20" />
+          <text>{{ product.gender === 'men' ? text('اسأل عن هالقطعة على واتساب', 'Ask about this item on WhatsApp') : text('اسألي عن هالقطعة على واتساب', 'Ask about this item on WhatsApp') }}</text>
+        </button>
+
         <view class="quantity-row">
           <view class="quantity-meta">
             <text class="quantity-label">{{ t('quantity') }}</text>
@@ -250,7 +255,8 @@ import ProductVideo from '../../components/ProductVideo.vue';
 import ProductVideoPlayer from '../../components/ProductVideoPlayer.vue';
 import LineIcon from '../../components/LineIcon.vue';
 import ProductCard from '../../components/ProductCard.vue';
-import { state, addCart, toggleWish, go, toast, loadProductsById, recordProductView } from '../../store.js';
+import { state, addCart, toggleWish, go, toast, loadProductsById, recordProductView, openExternal } from '../../store.js';
+import { productWhatsAppUrl } from '../../core/whatsapp.js';
 import { t, text, productName, money, iqdReference, errorText, colorName, colorSwatch } from '../../i18n.js';
 import { thumbnailUrl, validateVariant, lineKey, sizeName, imagesForColor, relatedProducts } from '../../core/commerce.js';
 import { uniquePhotos, toFullscreenIndex, toStageIndex } from '../../core/gallery.js';
@@ -529,6 +535,17 @@ function syncGalleryIndex(index) {
 function closeGallery(index) {
   if (index != null) syncGalleryIndex(index);
   galleryOpen.value = false;
+}
+
+function askOnWhatsApp() {
+  if (!product.value) return;
+  openExternal(productWhatsAppUrl({
+    id: id.value,
+    name: productName(product.value),
+    color: color.value ? colorName(color.value, product.value) : '',
+    size: size.value ? sizeName(size.value, state.language === 'en') : '',
+    english: state.language === 'en',
+  }));
 }
 
 function shareProduct() {
