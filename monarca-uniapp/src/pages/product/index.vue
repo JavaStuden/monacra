@@ -385,8 +385,12 @@ watch(product, next => {
   if (next) measureStageRect();
 }, { immediate: true });
 
-watch(color, nextColor => {
+watch(color, (nextColor, prevColor) => {
   galleryIndex.value = 0;
+  // A tap on another colour changes the photo at the top of the page; bring it into view.
+  if (prevColor && nextColor && nextColor !== prevColor) {
+    uni.pageScrollTo({ scrollTop: 0, duration: 250 });
+  }
   if (product.value) {
     size.value = pickValidSize(product.value, nextColor, size.value);
   }
