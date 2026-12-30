@@ -63,12 +63,27 @@ public class ApiController {
     public R<List<PublicProductResponse>> photoSearch(
             @RequestPart("image") MultipartFile image,
             @RequestParam(defaultValue = "women") String gender,
-            @RequestParam(defaultValue = "8") int limit) {
+            @RequestParam(defaultValue = "8") int limit,
+            @RequestParam(required = false) String crop) {
         try {
-            return R.ok(photoSearchService.search(image, gender, limit));
+            return R.ok(photoSearchService.search(image, gender, limit, parseCrop(crop)));
         } catch (IllegalArgumentException ex) {
             return R.fail(400, ex.getMessage());
         }
+    }
+
+    /** "x,y,width,height" as fractions of the photo, e.g. "0.1,0.2,0.6,0.7"; anything else means the whole photo. */
+    static double[] parseCrop(String crop) {
+        if (crop == null || crop.isBlank()) return null;
+        String[] parts = crop.split(",");
+        if (parts.length != 4) return null;
+        double[] values = new double[4];
+        try {
+            for (int i = 0; i < 4; i++) values[i] = Double.parseDouble(parts[i].trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+        return values;
     }
 
     @GetMapping("/products")
