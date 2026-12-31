@@ -1,0 +1,13 @@
+{
+  "name": "monarca-push",
+  "version": "1.0.0",
+  "main": "index.js",
+  "dependencies": {},
+  "extensions": {
+    "uni-cloud-push": {}
+  },
+  "cloudfunction-config": {
+    "path": "/monarca-push",
+    "timeout": 60
+  }
+}
