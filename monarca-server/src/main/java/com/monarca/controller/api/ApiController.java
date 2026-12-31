@@ -108,7 +108,7 @@ public class ApiController {
 
     @GetMapping("/catalog/index")
     public R<List<ProductService.FeedEntry>> feedIndex(@RequestParam String gender) {
-        if (!List.of("women", "men").contains(gender)) return R.fail(400, "INVALID_PRODUCT_GENDER");
+        if (!com.monarca.service.Audience.DEPARTMENTS.contains(gender)) return R.fail(400, "INVALID_PRODUCT_GENDER");
         return R.ok(productService.feedIndex(gender));
     }
 

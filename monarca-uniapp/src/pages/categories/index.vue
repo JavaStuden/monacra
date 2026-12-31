@@ -87,7 +87,7 @@ const subName = id => {
 };
 
 onLoad(options => {
-  if (['women', 'men'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
+  if (['women', 'men', 'kids'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
 });
 
 let generation = 0;

@@ -2,9 +2,9 @@ import { defaultColorOptions } from './core/product-options.js';
 import { iqdReferenceAmount } from './core/commerce.js';
 import { state } from './store.js';
 const dictionary = {
-  women: ['للنساء', 'Women'], men: ['للرجال', 'Men'], chooseDepartment: ['اختيار المجموعة', 'Choose a department'],
+  women: ['للنساء', 'Women'], men: ['للرجال', 'Men'], kids: ['للأطفال', 'Kids'], chooseDepartment: ['اختيار المجموعة', 'Choose a department'],
   womenEdit: ['مختارات النساء', "Women's edit"], menEdit: ['مختارات الرجال', "Men's edit"],
-  womenCollection: ['مجموعة النساء', "Women's Collection"], menCollection: ['مجموعة الرجال', "Men's Collection"],
+  womenCollection: ['مجموعة النساء', "Women's Collection"], menCollection: ['مجموعة الرجال', "Men's Collection"], kidsCollection: ['مجموعة الأطفال', "Kids' Collection"],
   searchProducts: ['ابحث عن منتج', 'Search products'],
   searchByPhoto: ['البحث بالصورة', 'Search by photo'],
   photoSearch: ['البحث بالصورة', 'Search by photo'],
@@ -28,7 +28,7 @@ const dictionary = {
   sourceEmpty: ['لا توجد قطع ضمن هذا الخيار حالياً', 'No pieces in this delivery option yet'],
   sourceEmptyNote: ['اعرضي الكل لمشاهدة جميع القطع المتاحة.', 'Switch back to All to browse every available piece.'],
   showAllPieces: ['عرض جميع القطع', 'Show all pieces'],
-  menHero: ['أسلوبك، كل يوم', 'Style for every day'], menHeroNote: ['اكتشف مجموعة الرجال من Monarca.', 'Discover the Monarca menswear collection.'],
+  menHero: ['أسلوبك، كل يوم', 'Style for every day'], kidsHero: ['أناقة صغار', 'Little ones, big style'], kidsHeroNote: ['اكتشفي مجموعة الأطفال من Monarca.', 'Discover the Monarca kids collection.'], kidsAll: ['الكل', 'All'], girls: ['بنات', 'Girls'], boys: ['ولاد', 'Boys'], baby: ['رضّع', 'Baby'], menHeroNote: ['اكتشف مجموعة الرجال من Monarca.', 'Discover the Monarca menswear collection.'],
   departmentEmpty: ['قريباً، اختيارات جديدة', 'New pieces coming soon'], departmentEmptyNote: ['لا توجد قطع في هذه المجموعة حالياً.', 'There are no pieces in this collection yet.'],
   share: ['مشاركة القطعة', 'Share piece'],
   bagTitle: ['حقيبة التسوّق', 'Shopping bag'], selectAll: ['تحديد الكل', 'Select all'], saveForLater: ['نقل للمفضلة', 'Move to wishlist'],

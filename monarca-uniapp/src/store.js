@@ -1,6 +1,6 @@
 import { markRaw, reactive } from 'vue';
 import { api } from './api.js';
-import { normalizeProduct, lineKey, consumePurchasedLines, matchesDepartment } from './core/commerce.js';
+import { normalizeProduct, lineKey, consumePurchasedLines, matchesDepartment, DEPARTMENTS } from './core/commerce.js';
 import { refreshNetworkStatus } from './network.js';
 import { CATALOG_TTL, CATALOG_WINDOW, getFeedIndex, getProductRows, readPreview } from './core/catalog-data.js';
 const STORAGE_KEY = 'monarca-uniapp-v1';
@@ -15,7 +15,7 @@ const defaultCategories = [
 ];
 export const state = reactive({
   language: saved.language === 'en' ? 'en' : 'ar',
-  department: saved.department === 'men' ? 'men' : 'women',
+  department: ['men', 'kids'].includes(saved.department) ? saved.department : 'women',
   cart: Array.isArray(saved.cart) ? saved.cart : [], wish: Array.isArray(saved.wish) ? saved.wish : [],
   addresses: Array.isArray(saved.addresses) ? saved.addresses : [], selectedAddressId: saved.selectedAddressId || '',
   orders: Array.isArray(saved.orders) ? saved.orders : [], pending: saved.pending || {},
@@ -210,7 +210,7 @@ export const browseProducts = (category = 'all') => state.listings[listingKey(ca
   state.listingPreviews[listingKey(category)] ?? state.listings[state.department] ??
   state.products.filter(product => matchesDepartment(product, state.department));
 export function setDepartment(department) {
-  if (!['women', 'men'].includes(department) || state.department === department) return;
+  if (!DEPARTMENTS.includes(department) || state.department === department) return;
   state.department = department;
   stopListing();
   // #ifdef H5

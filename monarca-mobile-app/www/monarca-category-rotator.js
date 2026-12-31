@@ -38,12 +38,12 @@
 
   function department() {
     const current = window.Monarca?.state?.department;
-    if (current === 'women' || current === 'men') return current;
+    if (current === 'women' || current === 'men' || current === 'kids') return current;
 
     const selected = document.querySelector(
       '[data-action="department"][aria-pressed="true"], [data-action="department"].selected'
     );
-    return selected?.dataset.value === 'men' ? 'men' : 'women';
+    return ['men', 'kids'].includes(selected?.dataset.value) ? selected.dataset.value : 'women';
   }
 
   function productsForDepartment(value) {
@@ -55,6 +55,7 @@
       if (product.stock != null && Number(product.stock) <= 0) return false;
 
       const gender = product.gender || 'women';
+      if (value === 'kids') return ['girls', 'boys', 'baby'].includes(gender);
       return gender === value || gender === 'unisex';
     });
   }
