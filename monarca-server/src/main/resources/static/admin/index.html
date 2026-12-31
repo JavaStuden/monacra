@@ -576,6 +576,9 @@
             <li class="nav-item" onclick="switchTab('returns')">
                 <i class="fa-solid fa-rotate-left"></i> <span data-i18n="nav_returns">Returns</span>
             </li>
+            <li class="nav-item" onclick="switchTab('push')">
+                <i class="fa-solid fa-bell"></i> <span data-i18n="nav_push">Notifications</span>
+            </li>
             <li class="nav-item" onclick="switchTab('settings')">
                 <i class="fa-solid fa-sliders"></i> <span data-i18n="nav_settings">Settings</span>
             </li>
@@ -791,6 +794,32 @@
                 <div class="panel">
                     <div class="panel-header"><div class="panel-title"><i class="fa-solid fa-list"></i> <span data-i18n="coupon_list">Existing coupons</span></div></div>
                     <div class="table-responsive"><table class="data-table"><thead><tr><th data-i18n="coupon_code">Code</th><th data-i18n="coupon_title">Title</th><th data-i18n="coupon_percent">Discount</th><th data-i18n="coupon_min_spend">Minimum spend</th><th data-i18n="coupon_status">Status</th><th data-i18n="th_actions">Actions</th></tr></thead><tbody id="coupons-table-body"></tbody></table></div>
+                </div>
+            </div>
+
+            <!-- Push notifications -->
+            <div id="tab-push" class="tab-pane" style="display:none;">
+                <div class="panel">
+                    <div class="panel-header">
+                        <div class="panel-title"><i class="fa-solid fa-bell"></i> <span data-i18n="title_push">App notifications</span></div>
+                    </div>
+                    <p id="push-stats" style="margin:0 0 14px"></p>
+                    <p id="push-off" role="status" style="display:none;color:#a0382f" data-i18n="push_off">Notifications are not connected on the server yet (MONARCA_PUSH_URL / MONARCA_PUSH_SECRET).</p>
+                    <div class="grid-2">
+                        <div class="form-row"><label for="push-title" data-i18n="push_title">Title</label><input id="push-title" class="form-control" maxlength="80" dir="auto"></div>
+                        <div class="form-row"><label for="push-audience" data-i18n="push_audience">Send to</label>
+                            <select id="push-audience" class="form-control"><option value="all" data-i18n="push_all">All phones</option><option value="ios">iPhone</option><option value="android">Android</option></select></div>
+                        <div class="form-row" style="grid-column:1/-1"><label for="push-body" data-i18n="push_body">Message</label><textarea id="push-body" class="form-control" maxlength="300" rows="3" dir="auto"></textarea></div>
+                        <div class="form-row" style="grid-column:1/-1"><label for="push-link" data-i18n="push_link">Opens (optional)</label>
+                            <input id="push-link" class="form-control" maxlength="80" dir="ltr" placeholder="product/5512 · department/kids · search/jacket">
+                            <small data-i18n="push_link_hint">Leave empty to open the home page. product/ID opens a product, department/women|men|kids opens a department, search/word opens a search.</small></div>
+                    </div>
+                    <p id="push-error" role="alert" style="color:#a0382f"></p>
+                    <button id="push-send" class="btn btn-primary" type="button" onclick="sendPush()"><i class="fa-solid fa-paper-plane"></i> <span data-i18n="push_send">Send notification</span></button>
+                </div>
+                <div class="panel">
+                    <div class="panel-header"><div class="panel-title"><i class="fa-solid fa-list"></i> <span data-i18n="push_recent">Recent notifications</span></div></div>
+                    <div class="table-responsive"><table class="data-table"><thead><tr><th data-i18n="push_when">Sent</th><th data-i18n="push_title">Title</th><th data-i18n="push_body">Message</th><th data-i18n="push_reach">Phones</th></tr></thead><tbody id="push-table-body"></tbody></table></div>
                 </div>
             </div>
 
@@ -1139,6 +1168,11 @@
                 title_coupons: 'Coupon Management',
                 title_returns: 'Returns & Refunds Management',
                 title_settings: 'Store Configuration & Business Rules',
+                nav_push: 'Notifications', title_push: 'App notifications', push_title: 'Title', push_audience: 'Send to', push_all: 'All phones',
+                push_body: 'Message', push_link: 'Opens (optional)', push_link_hint: 'Leave empty to open the home page. product/ID opens a product, department/women|men|kids opens a department, search/word opens a search.',
+                push_send: 'Send notification', push_recent: 'Recent notifications', push_when: 'Sent', push_reach: 'Phones',
+                push_off: 'Notifications are not connected on the server yet (MONARCA_PUSH_URL / MONARCA_PUSH_SECRET).',
+                push_stats: 'Phones registered: {total} (iPhone {ios} · Android {android})', push_confirm: 'Send this notification to {n} phones?', push_done: 'Sent to {n} phones.',
                 swagger: 'Swagger API Docs',
                 refresh: 'Refresh Data',
                 
@@ -1370,6 +1404,11 @@
                 title_coupons: 'إدارة رموز الخصم',
                 title_returns: 'إدارة المرتجعات وخدمة ما بعد البيع',
                 title_settings: 'إعدادات المتجر وقواعد العمل',
+                nav_push: 'الإشعارات', title_push: 'إشعارات التطبيق', push_title: 'العنوان', push_audience: 'الإرسال إلى', push_all: 'كل الهواتف',
+                push_body: 'الرسالة', push_link: 'يفتح (اختياري)', push_link_hint: 'اتركه فارغاً لفتح الرئيسية. product/رقم يفتح منتج، department/women|men|kids يفتح قسم، search/كلمة يفتح بحث.',
+                push_send: 'إرسال الإشعار', push_recent: 'آخر الإشعارات', push_when: 'وقت الإرسال', push_reach: 'الهواتف',
+                push_off: 'الإشعارات غير مربوطة بالسيرفر بعد (MONARCA_PUSH_URL / MONARCA_PUSH_SECRET).',
+                push_stats: 'الهواتف المسجلة: {total} (آيفون {ios} · أندرويد {android})', push_confirm: 'إرسال هذا الإشعار إلى {n} هاتف؟', push_done: 'تم الإرسال إلى {n} هاتف.',
                 swagger: 'وثائق Swagger API',
                 refresh: 'تحديث البيانات',
 
@@ -1649,6 +1688,53 @@
             refreshCurrentTab();
         }
 
+        let pushStats = null;
+        function pushText(key, vars = {}) {
+            const t = i18nDict[adminLang] || i18nDict.en;
+            return String(t[key] || i18nDict.en[key] || key).replace(/\{(\w+)\}/g, (_, k) => vars[k] ?? '');
+        }
+        async function loadPush() {
+            const res = await adminFetch(`${API_BASE}/push`);
+            const json = await res.json().catch(() => ({}));
+            if (json.code !== 200) return;
+            pushStats = json.data;
+            document.getElementById('push-stats').textContent = pushText('push_stats', pushStats);
+            document.getElementById('push-off').style.display = pushStats.configured ? 'none' : 'block';
+            const body = document.getElementById('push-table-body');
+            body.replaceChildren(...(pushStats.recent || []).map(c => {
+                const tr = document.createElement('tr');
+                [String(c.sentAt || '').replace('T', ' ').slice(0, 16), c.title, c.body, `${c.accepted}/${c.devices}${c.error ? ' · ' + c.error : ''}`]
+                    .forEach(v => { const td = document.createElement('td'); td.textContent = v; tr.appendChild(td); });
+                return tr;
+            }));
+        }
+        async function sendPush() {
+            const err = document.getElementById('push-error');
+            err.textContent = '';
+            const audience = document.getElementById('push-audience').value;
+            const n = !pushStats ? 0 : audience === 'all' ? pushStats.total : pushStats[audience];
+            const payload = {
+                title: document.getElementById('push-title').value.trim(),
+                body: document.getElementById('push-body').value.trim(),
+                link: document.getElementById('push-link').value.trim(),
+                audience
+            };
+            if (!payload.title || !payload.body) { err.textContent = pushText('push_body') + '?'; return; }
+            if (!confirm(pushText('push_confirm', { n }))) return;
+            const btn = document.getElementById('push-send');
+            btn.disabled = true;
+            try {
+                const res = await adminFetch(`${API_BASE}/push/send`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+                const json = await res.json().catch(() => ({}));
+                if (json.code !== 200) { err.textContent = json.message || 'Error'; return; }
+                err.textContent = json.data.error ? json.data.error : pushText('push_done', { n: json.data.accepted });
+                document.getElementById('push-title').value = '';
+                document.getElementById('push-body').value = '';
+                document.getElementById('push-link').value = '';
+                loadPush();
+            } finally { btn.disabled = false; }
+        }
+
         function refreshCurrentTab() {
             if (currentTab === 'dashboard') loadDashboard();
             else if (currentTab === 'orders') loadOrders();
@@ -1656,6 +1742,7 @@
             else if (currentTab === 'coupons') loadCoupons();
             else if (currentTab === 'returns') loadReturns();
             else if (currentTab === 'settings') loadSettings();
+            else if (currentTab === 'push') loadPush();
         }
 
         async function loadDashboard() {

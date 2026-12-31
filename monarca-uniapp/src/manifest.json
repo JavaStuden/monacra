@@ -2,8 +2,8 @@
     "name" : "Monarca",
     "appid" : "__UNI__F62FACB",
     "description" : "Monarca Iraq shopping app",
-    "versionName" : "4.7.8",
-    "versionCode" : "47011",
+    "versionName" : "4.7.9",
+    "versionCode" : "47012",
     "vueVersion" : "3",
     "transformPx" : false,
     "app-plus" : {
@@ -17,7 +17,8 @@
         },
         "modules" : {
             "Camera" : {},
-            "VideoPlayer" : {}
+            "VideoPlayer" : {},
+            "Push" : {}
         },
         "distribute" : {
             "ios" : {
@@ -28,11 +29,24 @@
                     "NSCameraUsageDescription" : "Take a photo of a piece to find similar Monarca products.",
                     "NSPhotoLibraryUsageDescription" : "Choose a photo to find similar Monarca products."
                 },
-                "dSYMs" : false
+                "dSYMs" : false,
+                "capabilities" : {
+                    "entitlements" : {
+                        "aps-environment" : "production"
+                    }
+                }
             },
             "android" : {
                 "packagename" : "com.itsmonarca.shopping",
                 "permissions" : []
+            },
+            "sdkConfigs" : {
+                "push" : {
+                    "unipush" : {
+                        "version" : "2",
+                        "offline" : true
+                    }
+                }
             },
             "icons" : {
                 "ios" : {

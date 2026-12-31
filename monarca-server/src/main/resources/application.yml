@@ -51,6 +51,11 @@ spring:
 # Monarca Business Rules Configuration (v4.7.0)
 monarca:
   currency: USD
+  push:
+    # URL-enabled uniCloud function that sends through uni-push 2.0
+    # (monarca-uniapp/uniCloud-aliyun/cloudfunctions/monarca-push). Empty = notifications off.
+    function-url: "${MONARCA_PUSH_URL:}"
+    secret: "${MONARCA_PUSH_SECRET:}"
   public-base-url: "${MONARCA_PUBLIC_BASE_URL:https://itsmonarca.com}"
   shipping:
     standard-fee: 4.00
