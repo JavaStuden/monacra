@@ -1,6 +1,11 @@
 name: Build Monarca uni-app resources
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'monarca-uniapp/**'
+      - '.github/workflows/build-uniapp.yml'
   push:
     paths:
       - 'monarca-uniapp/**'
@@ -28,7 +33,19 @@ jobs:
       - run: npm test
       - run: npm run build:h5
       - run: npm run build:app
+      - name: Verify app version, platform identifiers and public resources
+        run: npm run appstore:audit -- --built
+      - name: Record unsigned build for the release owner
+        run: |
+          node --input-type=module <<'NODE'
+          import fs from 'node:fs';
+          const { version } = JSON.parse(fs.readFileSync('dist/build/app/manifest.json', 'utf8'));
+          fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY,
+            `Monarca ${version.name} (${version.code}) · ${process.env.GITHUB_SHA}\n\n` +
+            'Unsigned resources only. The release owner builds from this commit in HBuilderX with local signing and Meta configuration.\n');
+          NODE
       - uses: actions/upload-artifact@v4
+        if: github.event_name != 'pull_request'
         with:
           name: Monarca-uniapp-H5-and-App-resources
           path: monarca-uniapp/dist/build/

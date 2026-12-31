@@ -24,6 +24,29 @@ const forbidden = [
   ['device simulator', /device-simulator|viewport switcher|sim-bar/],
 ];
 const failures = [];
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const lock = JSON.parse(fs.readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
+if (!/^\d+\.\d+\.\d+$/.test(manifest.versionName) || !/^[1-9]\d*$/.test(manifest.versionCode) ||
+    [pkg.version, lock.version, lock.packages[''].version].some(version => version !== manifest.versionName)) {
+  failures.push('Check versionName, versionCode and the matching npm package and lockfile versions');
+}
+if (manifest.appid !== '__UNI__F62FACB') failures.push('Unexpected Monarca DCloud AppID');
+
+if (process.argv.includes('--built')) {
+  const output = path.join(root, 'dist/build/app');
+  const built = JSON.parse(fs.readFileSync(path.join(output, 'manifest.json'), 'utf8'));
+  const distribution = built.plus?.distribute;
+  if (built.id !== manifest.appid || built.version?.name !== manifest.versionName ||
+      String(built.version?.code) !== String(manifest.versionCode) ||
+      distribution?.apple?.appid !== manifest['app-plus'].distribute.ios.appid ||
+      distribution?.google?.packagename !== manifest['app-plus'].distribute.android.packagename) {
+    failures.push('Compiled App resources do not match the source version or platform identifiers');
+  }
+  const plist = fs.readFileSync(path.join(output, 'uni_modules/monarca-facebook-events/utssdk/app-ios/info.plist'), 'utf8');
+  if (process.env.GITHUB_ACTIONS === 'true' && plist.includes('FacebookClientToken')) {
+    failures.push('Public CI artifacts must exclude the local Meta client token');
+  }
+}
 const metaDir = path.join(sourceRoot, 'uni_modules/monarca-facebook-events/utssdk/app-ios');
 const metaPlist = fs.readFileSync(path.join(metaDir, 'info.plist'), 'utf8');
 const metaConfig = JSON.parse(fs.readFileSync(path.join(metaDir, 'config.json'), 'utf8'));
@@ -74,4 +97,4 @@ if (failures.length) {
   process.exit(1);
 }
 
-console.log(`App Store submission audit passed (${sourceFiles.length} source files, Bundle ID com.itsmonarca.shopping).`);
+console.log(`App Store submission audit passed for ${manifest.versionName} (${manifest.versionCode}), ${sourceFiles.length} source files, Bundle ID com.itsmonarca.shopping.`);

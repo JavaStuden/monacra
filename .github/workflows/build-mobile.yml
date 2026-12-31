@@ -3,6 +3,11 @@ name: Build Monarca Mobile Apps (APK & IPA)
 on:
   push:
     branches: [ main, master ]
+    # This legacy workflow packages Capacitor, not the current HBuilderX app.
+    paths-ignore:
+      - 'monarca-uniapp/**'
+      - '.github/workflows/build-uniapp.yml'
+      - '.github/workflows/build-mobile.yml'
   workflow_dispatch:
 
 jobs:
