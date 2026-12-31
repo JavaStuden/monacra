@@ -5,12 +5,12 @@
         <swiper-item v-for="slide in heroItems" :key="slide.id" @click="go('product', { id: slide.id })"><image class="hero-slide-image" :src="slide.image" mode="aspectFit" /></swiper-item>
       </swiper>
       <image v-else-if="state.department === 'women'" class="hero-men-photo" src="/static/hero.png" mode="aspectFill" />
-      <view class="hero-copy"><text class="hero-title">{{ state.department === 'women' ? t('timeless') : t('menHero') }}</text><text class="hero-note">{{ state.department === 'women' ? t('timelessNote') : t('menHeroNote') }}</text><button class="hero-cta" @click="scrollToFeed">{{ t('shopNow') }}<LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" /></button></view>
+      <view class="hero-copy"><text class="hero-title">{{ state.department === 'women' ? t('timeless') : state.department === 'kids' ? t('kidsHero') : t('menHero') }}</text><text class="hero-note">{{ state.department === 'women' ? t('timelessNote') : state.department === 'kids' ? t('kidsHeroNote') : t('menHeroNote') }}</text><button class="hero-cta" @click="scrollToFeed">{{ t('shopNow') }}<LineIcon name="arrow" :size="17" :mirror="state.language === 'en'" /></button></view>
     </view>
     <RoundCategories />
     <view id="home-feed" class="home-products">
       <view class="section-head">
-        <text class="section-title">{{ t(state.department === 'men' ? 'menCollection' : 'womenCollection') }}</text>
+        <text class="section-title">{{ t(state.department === 'men' ? 'menCollection' : state.department === 'kids' ? 'kidsCollection' : 'womenCollection') }}</text>
         <button class="text-button" @click="go('catalog', homeSource !== 'all' ? { source: homeSource } : {})">{{ t('viewAll') }}<LineIcon name="arrow" :size="15" :mirror="state.language === 'en'" /></button>
       </view>
       <text v-if="loading && !visibleProducts.length" class="muted inset">{{ t('loading') }}</text>
@@ -51,7 +51,10 @@
           <button class="secondary home-reset-source" @click="selectSource('all')">{{ t('showAllPieces') }}</button>
         </view>
         <template v-else>
-          <view class="product-grid"><ProductCard v-for="(p, index) in visibleProducts" :key="p.id" :product="p" :priority="index < 4" /></view>
+          <view v-if="state.department === 'kids'" class="kids-groups" role="group">
+            <button v-for="group in ['all', 'girls', 'boys', 'baby']" :key="group" :class="{ active: kidsGroup === group }" :aria-pressed="kidsGroup === group" @click="kidsGroup = group">{{ t(group === 'all' ? 'kidsAll' : group) }}</button>
+          </view>
+          <view class="product-grid"><ProductCard v-for="(p, index) in shownProducts" :key="p.id" :product="p" :priority="index < 4" /></view>
           <view v-if="failed" class="home-feed-more">
             <button class="secondary" @click="retry">{{ t('retry') }}</button>
           </view>
@@ -88,6 +91,11 @@ const { homeSource, loading, failed, visibleProducts, allDepartmentProducts, fil
   iraqCount, chinaCount, remainingCount, refresh, loadMore, retry } = useHomeFeed();
 // Banner photos rotate through the department's products (picked in the admin config, or the newest).
 const heroConfig = ref(null);
+// Kids department: optional girls / boys / baby filter on the loaded feed.
+const kidsGroup = ref('all');
+const shownProducts = computed(() => state.department !== 'kids' || kidsGroup.value === 'all'
+  ? visibleProducts.value
+  : visibleProducts.value.filter(p => p.gender === kidsGroup.value));
 const heroItems = computed(() => heroSlides(state.products, heroConfig.value, state.department));
 function loadHeroConfig() {
   api.config().then(config => {

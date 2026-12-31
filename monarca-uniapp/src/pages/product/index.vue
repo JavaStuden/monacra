@@ -144,7 +144,7 @@
         <view class="option-title">
           <view class="option-title-main">
             <text>{{ t('size') }}:</text>
-            <text :class="{ ltr: size && size !== 'مقاس موحّد' }">{{ sizeName(size, state.language === 'en') || t('chooseSize') }}</text>
+            <text :class="{ ltr: size && size !== 'مقاس موحّد' }">{{ sizeLabel(size) || t('chooseSize') }}</text>
           </view>
           <button class="text-button" @click="showSizeGuide">{{ t('sizeGuide') }}</button>
         </view>
@@ -156,7 +156,7 @@
             :disabled="isSizeDisabled(s)"
             @click="size = s"
           >
-            {{ sizeName(s, state.language === 'en') }}
+            {{ sizeLabel(s) }}
           </button>
         </view>
         <text v-if="hasUnavailableSizes" class="muted variant-note">{{ t('sizeUnavailableHint') }}</text>
@@ -258,7 +258,7 @@ import ProductCard from '../../components/ProductCard.vue';
 import { state, addCart, toggleWish, go, toast, loadProductsById, recordProductView, openExternal } from '../../store.js';
 import { productWhatsAppUrl } from '../../core/whatsapp.js';
 import { t, text, productName, money, iqdReference, errorText, colorName, colorSwatch } from '../../i18n.js';
-import { thumbnailUrl, validateVariant, lineKey, sizeName, imagesForColor, relatedProducts } from '../../core/commerce.js';
+import { thumbnailUrl, validateVariant, lineKey, sizeName, imagesForColor, relatedProducts, departmentOf, kidsSizeLabel } from '../../core/commerce.js';
 import { uniquePhotos, toFullscreenIndex, toStageIndex } from '../../core/gallery.js';
 import { productHasStock } from '../../core/catalog-filter.js';
 import {
@@ -424,7 +424,7 @@ const related = computed(() =>
   relatedProducts(
     state.products,
     product.value,
-    product.value?.gender === 'men' ? 'men' : product.value?.gender === 'women' ? 'women' : state.department,
+    departmentOf(product.value, state.department),
     4
   )
 );
@@ -537,13 +537,19 @@ function closeGallery(index) {
   galleryOpen.value = false;
 }
 
+function sizeLabel(value) {
+  if (!value) return '';
+  const english = state.language === 'en';
+  return kidsSizeLabel(value, product.value, english) || sizeName(value, english);
+}
+
 function askOnWhatsApp() {
   if (!product.value) return;
   openExternal(productWhatsAppUrl({
     id: id.value,
     name: productName(product.value),
     color: color.value ? colorName(color.value, product.value) : '',
-    size: size.value ? sizeName(size.value, state.language === 'en') : '',
+    size: size.value ? sizeLabel(size.value) : '',
     english: state.language === 'en',
   }));
 }

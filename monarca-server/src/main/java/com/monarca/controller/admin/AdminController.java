@@ -161,7 +161,7 @@ public class AdminController {
         requireProductAdmin(token, request);
         if (video != null && removeVideo) return R.fail(400, "INVALID_PRODUCT_VIDEO");
         if (sizeChart != null && removeSizeChart) return R.fail(400, "INVALID_SIZE_CHART");
-        if (fields.getGender() != null && !Set.of("women", "men", "unisex").contains(fields.getGender())) {
+        if (fields.getGender() != null && !com.monarca.service.Audience.PRODUCT_GENDERS.contains(fields.getGender())) {
             return R.fail(400, "INVALID_PRODUCT_GENDER");
         }
         String subCategory = fields.getSubCategory() == null

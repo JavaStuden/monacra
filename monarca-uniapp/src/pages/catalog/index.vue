@@ -435,7 +435,7 @@ onHide(() => {
 });
 
 onLoad(options => {
-  if (['women', 'men'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
+  if (['women', 'men', 'kids'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
   if (typeof options.category === 'string' && options.category) category.value = options.category;
   if (['iraq', 'china'].includes(options.source)) source.value = options.source;
   sub.value = normalizeSubcategoryId(options.sub || '');

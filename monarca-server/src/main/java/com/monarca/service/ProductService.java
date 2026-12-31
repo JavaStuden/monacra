@@ -89,17 +89,20 @@ public class ProductService {
     }
 
     public List<Product> filter(String category, String source, BigDecimal minPrice, BigDecimal maxPrice, String query, String sort, String gender) {
-        if (gender != null && !List.of("all", "women", "men", "unisex").contains(gender)) {
+        if (gender != null && !"all".equals(gender) && !Audience.DEPARTMENTS.contains(gender)
+                && !Audience.PRODUCT_GENDERS.contains(gender)) {
             throw new IllegalArgumentException("INVALID_PRODUCT_GENDER");
         }
         List<Product> list = getAll();
 
         return list.stream()
                 .filter(p -> {
-                    String audience = p.getGender() == null ? "women" : p.getGender();
-                    if (gender != null && !"all".equals(gender)
-                            && !gender.equals(audience) && !("unisex".equals(audience) && !"unisex".equals(gender))) {
-                        return false;
+                    String audience = Audience.of(p.getGender());
+                    if (gender != null && !"all".equals(gender)) {
+                        boolean shown = Audience.DEPARTMENTS.contains(gender)
+                                ? Audience.inDepartment(gender, audience)
+                                : gender.equals(audience);
+                        if (!shown) return false;
                     }
                     if (category != null && !category.isEmpty() && !"all".equalsIgnoreCase(category)) {
                         if ("offers".equalsIgnoreCase(category)) {

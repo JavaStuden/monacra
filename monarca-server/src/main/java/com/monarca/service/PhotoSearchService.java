@@ -54,7 +54,7 @@ public class PhotoSearchService {
     private static final int DECODE_SIDE = 640;
     private static final int GRID = 12;
     private static final int HISTOGRAM_BINS = 8;
-    private static final Set<String> GENDERS = Set.of("women", "men");
+    private static final Set<String> GENDERS = Audience.DEPARTMENTS;
     /** Share of the matching covers that must have vectors before the model answers searches. */
     private static final double MIN_COVERAGE = 0.6;
 
@@ -148,8 +148,7 @@ public class PhotoSearchService {
         Decoded query = decode(upload);
         BufferedImage marked = crop(query.image(), crop);
         List<Product> audience = products.getAll().stream().filter(product -> {
-            String g = product.getGender() == null ? "women" : product.getGender();
-            return (gender.equals(g) || "unisex".equals(g)) && !product.getImageUrls().isEmpty();
+            return Audience.inDepartment(gender, product.getGender()) && !product.getImageUrls().isEmpty();
         }).toList();
 
         List<Match> ranked = embedder.ready() && coverage(audience) >= MIN_COVERAGE

@@ -60,6 +60,28 @@ class ProductDepartmentsTest {
         assertEquals(Set.of(), ids(key, "men", "clothes", "iraq"));
         mvc.perform(get("/api/v1/products/" + women)).andExpect(jsonPath("$.data.id").value(women));
     }
+    @Test void kidsDepartmentHoldsGirlsBoysAndBabyOnly() throws Exception {
+        String key = "dept-kids";
+        long women = save(fields(key, "women", "clothes", "china")).path("id").asLong();
+        long shared = save(fields(key, "unisex", "bags", "china")).path("id").asLong();
+        long girls = save(fields(key, "girls", "clothes", "china")).path("id").asLong();
+        long boys = save(fields(key, "boys", "clothes", "china")).path("id").asLong();
+        long baby = save(fields(key, "baby", "clothes", "china")).path("id").asLong();
+        assertEquals(Set.of(girls, boys, baby), ids(key, "kids", null, null));
+        assertEquals(Set.of(girls), ids(key, "girls", null, null));
+        assertEquals(Set.of(women, shared), ids(key, "women", null, null));
+        var response = mvc.perform(get("/api/v1/catalog/index").param("gender", "kids"))
+                .andExpect(jsonPath("$.code").value(200)).andReturn();
+        Set<Long> visible = new HashSet<>();
+        json.readTree(response.getResponse().getContentAsString()).path("data").forEach(i -> visible.add(i.path("id").asLong()));
+        assertTrue(visible.containsAll(Set.of(girls, boys, baby)));
+        assertFalse(visible.contains(women));
+        assertFalse(visible.contains(shared));
+        var bad = fields(key, "kid", "clothes", "china");
+        mvc.perform(post("/api/admin/products").contentType("application/json")
+                .content(json.writeValueAsBytes(bad)).header("X-Product-Admin-Token", "local-test-only"))
+                .andExpect(jsonPath("$.code").value(400));
+    }
     @Test void feedIndexAndBatchesRespectDepartmentsDeletionsAndPublicFields() throws Exception {
         long legacy = save(fields("feed legacy", "women", "bags", "iraq")).path("id").asLong();
         var old = products.findById(legacy).orElseThrow();

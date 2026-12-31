@@ -39,7 +39,8 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
                    p.fulfillment as fulfillment, p.createdAt as createdAt, p.updatedAt as updatedAt,
                    p.viewCount as viewCount
             from Product p where p.deletedAt is null
-            and (coalesce(p.gender, 'women') = :gender or p.gender = 'unisex')
+            and (coalesce(p.gender, 'women') = :gender or (p.gender = 'unisex' and :gender <> 'kids')
+                 or (:gender = 'kids' and p.gender in ('girls', 'boys', 'baby')))
             order by p.id desc
             """)
     List<FeedRow> findFeedRows(@Param("gender") String gender);

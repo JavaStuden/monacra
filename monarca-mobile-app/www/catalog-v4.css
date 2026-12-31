@@ -165,8 +165,8 @@
 }
 
 /* Women's / men's shopping departments share basket, saved pieces and inventory. */
-.department-tabs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--paper)}
-.phone .department-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;position:relative;background:transparent;border:0;min-height:54px;padding:10px;color:var(--muted);font-size:19px}
+.department-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-bottom:1px solid var(--line);background:var(--paper)}
+.phone .department-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;position:relative;background:transparent;border:0;min-height:54px;padding:10px 4px;color:var(--muted);font-size:17px}
 .department-tabs button.selected{color:var(--brown);font-weight:700}
 .department-tabs button.selected:after{content:"";position:absolute;bottom:0;left:30%;width:40%;height:3px;border-radius:3px;background:var(--brown)}
 .department-tabs small{font:10px Arial,sans-serif;letter-spacing:1px}
@@ -212,3 +212,5 @@ html[dir=ltr] .department-men-cover{inset:0 0 0 auto}
 }
 
 .pd-ask-whatsapp{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:14px 0 6px;border:1px solid #25d366;border-radius:999px;background:#f2fbf5;color:#128c4a;font:inherit;font-size:15px;font-weight:600;cursor:pointer}.pd-ask-whatsapp>svg{width:20px;height:20px;color:#128c4a}
+
+.kids-groups{display:flex;gap:8px;padding:0 0 14px;overflow-x:auto}.kids-groups button{flex:0 0 auto;padding:7px 18px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:14px;cursor:pointer}.kids-groups button.active{background:var(--brown);border-color:var(--brown);color:#fff;font-weight:600}

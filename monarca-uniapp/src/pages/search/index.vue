@@ -124,7 +124,7 @@ function openQuickTerm(item) {
 }
 
 onLoad(options => {
-  if (['women', 'men'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
+  if (['women', 'men', 'kids'].includes(options.gender) && options.gender !== state.department) setDepartment(options.gender);
 });
 
 async function refresh(force = false) {

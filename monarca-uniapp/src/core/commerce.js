@@ -9,9 +9,22 @@ export const toMinor = value => Math.round((Number(value) + Number.EPSILON) * 10
 export const aedAmount = usd => Math.round(toMinor(usd) * 367 / 100) / 100;
 export const iqdReferenceAmount = usd => Math.round((Number(usd) || 0) * USD_IQD_REFERENCE_RATE);
 export const validOrderId = id => /^M-ORD-[A-Z0-9-]{4,64}$/.test(String(id));
+export const DEPARTMENTS = ['women', 'men', 'kids'];
+export const KIDS_GROUPS = ['girls', 'boys', 'baby'];
 export function matchesDepartment(product, department) {
   const gender = product?.gender ?? 'women';
+  if (department === 'kids') return KIDS_GROUPS.includes(gender);
   return ['women', 'men'].includes(department) && (gender === department || gender === 'unisex');
+}
+export function departmentOf(product, fallback = 'women') {
+  const gender = product?.gender ?? 'women';
+  if (KIDS_GROUPS.includes(gender)) return 'kids';
+  return gender === 'men' || gender === 'women' ? gender : fallback;
+}
+// Kids' sizes typed as plain heights (90, 100 …) are centimetres.
+export function kidsSizeLabel(size, product, english = false) {
+  if (!KIDS_GROUPS.includes(product?.gender) || !/^\d{2,3}$/.test(String(size))) return null;
+  return english ? `${size} cm` : `${size} سم`;
 }
 export function safeImage(value) {
   if (typeof value !== 'string') return '';
