@@ -1,3 +1,4 @@
+import { phoneValid } from './phone.js';
 import { safeColorOptions } from './product-options.js';
 export const ORIGIN = 'https://itsmonarca.com';
 export const USD_AED_RATE = 3.67;
@@ -163,6 +164,6 @@ export function relatedProducts(products, current, department = 'women', limit =
   return candidates.sort((a, b) => score(b) - score(a) || compareProductRecency(a, b)).slice(0, limit);
 }
 export function addressValid(a) {
-  return !!a?.name?.trim() && /^(?:\+964|00964|0)7\d{9}$/.test((a.phone || '').replace(/[\s()-]/g, ''))
+  return !!a?.name?.trim() && phoneValid(a.phone)
     && ['city', 'area', 'street'].every(key => !!a[key]?.trim());
 }
