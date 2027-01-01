@@ -1,0 +1,9 @@
+/* iPhone app invitation card (app-banner.js) */
+#mq-app-banner{position:fixed;left:10px;right:10px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:2147483000;display:flex;align-items:center;gap:11px;padding:11px 12px;background:#fffdf9;border:1px solid #e4dccf;border-radius:16px;box-shadow:0 10px 30px rgba(53,38,29,.18);font-family:Cairo,'Noto Sans Arabic',system-ui,sans-serif;color:#35261d;transform:translateY(calc(-100% - 30px));opacity:0;transition:transform .35s ease,opacity .35s ease;max-width:520px;margin:0 auto}
+#mq-app-banner.mq-ab-in{transform:none;opacity:1}
+#mq-app-banner .mq-ab-icon{flex:0 0 46px;height:46px;border-radius:11px;background:#35261d;color:#f3ede4;display:flex;align-items:center;justify-content:center;font:600 24px Georgia,'Times New Roman',serif}
+#mq-app-banner .mq-ab-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px;line-height:1.35}
+#mq-app-banner .mq-ab-text strong{font-size:14px;font-weight:700}
+#mq-app-banner .mq-ab-text span{font-size:12px;color:#7a6c60}
+#mq-app-banner .mq-ab-get{flex:0 0 auto;padding:8px 18px;border-radius:999px;background:#35261d;color:#fff;font-size:13px;font-weight:700;text-decoration:none}
+#mq-app-banner .mq-ab-close{flex:0 0 auto;width:26px;height:26px;border:0;background:none;color:#9a8d80;font-size:22px;line-height:1;cursor:pointer;padding:0}
